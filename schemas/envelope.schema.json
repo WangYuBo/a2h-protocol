@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A2H Envelope (a2h/0.1)",
+  "description": "Transport-independent message envelope. The payload is validated against schemas/payloads/<type>.schema.json.",
+  "type": "object",
+  "required": [
+    "protocol",
+    "id",
+    "type",
+    "session_id",
+    "from",
+    "to",
+    "sent_at",
+    "idempotency_key",
+    "payload"
+  ],
+  "properties": {
+    "protocol": {
+      "const": "a2h/0.1"
+    },
+    "id": {
+      "$ref": "#/$defs/id"
+    },
+    "type": {
+      "enum": [
+        "match.propose",
+        "match.respond",
+        "disclosure.request",
+        "disclosure.respond",
+        "disclosure.revoke",
+        "evidence.share",
+        "dialogue.message",
+        "introduce.propose",
+        "introduce.respond",
+        "contact.share",
+        "session.close"
+      ]
+    },
+    "session_id": {
+      "$ref": "#/$defs/id"
+    },
+    "from": {
+      "$ref": "#/$defs/party"
+    },
+    "to": {
+      "$ref": "#/$defs/party"
+    },
+    "sent_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "reply_to": {
+      "$ref": "#/$defs/id"
+    },
+    "idempotency_key": {
+      "$ref": "#/$defs/id"
+    },
+    "payload": {
+      "type": "object"
+    },
+    "extensions": {
+      "$ref": "#/$defs/extensions"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "party": {
+      "type": "object",
+      "required": ["agent_id", "role"],
+      "properties": {
+        "agent_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "role": {
+          "enum": ["recruiter", "candidate"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "extensions": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9]*(\\.[a-z0-9_-]+)+$"
+      },
+      "additionalProperties": true
+    }
+  }
+}

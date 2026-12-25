@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "disclosure.revoke payload",
+  "type": "object",
+  "required": ["grant_id", "reason_code"],
+  "properties": {
+    "grant_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "reason_code": {
+      "enum": [
+        "consent_withdrawn",
+        "data_minimization",
+        "error",
+        "policy_change",
+        "other"
+      ]
+    },
+    "message": {
+      "type": "string",
+      "maxLength": 1000
+    }
+  },
+  "additionalProperties": false
+}

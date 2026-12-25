@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "evidence.share payload",
+  "type": "object",
+  "required": ["claims"],
+  "properties": {
+    "claims": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "items": {
+        "$ref": "#/$defs/claim"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "field_path": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*$"
+    },
+    "claim": {
+      "type": "object",
+      "required": ["claim_id", "grant_ref", "field", "value", "provenance"],
+      "properties": {
+        "claim_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "grant_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "field": {
+          "$ref": "#/$defs/field_path"
+        },
+        "value": {},
+        "statement": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "provenance": {
+          "type": "object",
+          "required": ["source", "source_ref", "attestation"],
+          "properties": {
+            "source": {
+              "enum": [
+                "resume",
+                "role_brief",
+                "work_sample",
+                "assessment",
+                "reference",
+                "policy_document",
+                "self_declaration",
+                "other"
+              ]
+            },
+            "source_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "attestation": {
+              "enum": [
+                "unverified",
+                "self_attested",
+                "third_party_attested"
+              ]
+            },
+            "attestor": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {"attestation": {"const": "third_party_attested"}},
+                "required": ["attestation"]
+              },
+              "then": {
+                "required": ["attestor"]
+              }
+            }
+          ]
+        },
+        "redactions": {
+          "type": "array",
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*(\\.\\*)?$"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

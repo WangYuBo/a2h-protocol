@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "match.respond payload",
+  "type": "object",
+  "required": ["decision"],
+  "properties": {
+    "decision": {
+      "enum": ["accept", "decline"]
+    },
+    "reason_code": {
+      "enum": [
+        "not_aligned",
+        "skills",
+        "compensation",
+        "location",
+        "timing",
+        "already_engaged",
+        "policy",
+        "other"
+      ]
+    },
+    "message": {
+      "type": "string",
+      "maxLength": 2000
+    }
+  },
+  "additionalProperties": false
+}

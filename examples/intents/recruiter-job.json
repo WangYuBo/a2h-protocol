@@ -1,0 +1,28 @@
+{
+  "protocol": "a2h/0.1",
+  "intent_id": "intent_job_payments_backend_001",
+  "version": 1,
+  "kind": "job",
+  "title": "支付基础设施 · 高级后端工程师",
+  "summary": "负责支付清算链路的设计与稳定性，团队 8 人，混合办公。",
+  "facets": {
+    "domain": ["payments", "backend"],
+    "seniority": "senior",
+    "locations": ["上海"],
+    "work_mode": ["hybrid"],
+    "employment": ["full-time"],
+    "compensation": {
+      "currency": "CNY",
+      "min": 550000,
+      "max": 750000,
+      "period": "year"
+    },
+    "availability": "2027-02"
+  },
+  "constraints_summary": [
+    "5 年以上后端经验",
+    "有高并发或资金链路经验优先"
+  ],
+  "issued_at": "2026-12-20T00:00:00Z",
+  "expires_at": "2027-01-31T23:59:59Z"
+}
