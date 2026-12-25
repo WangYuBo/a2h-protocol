@@ -2,6 +2,7 @@
 
 - **协议标识**：`a2h/0.1`
 - **状态**：实验性草案（Draft）。字段、状态机和规则可能在不保留兼容性的情况下变化。
+- **版本边界**：v0.1 是**承诺前（pre-commitment）协调协议**，止于相互介绍与联系方式交换；面试、评估、Offer 等承诺层动作不在本版范围内。
 - **规范性用词**：MUST / MUST NOT / SHOULD / SHOULD NOT / MAY 按其通常含义解释。
 - **配套产物**：`schemas/` 是线格式（wire format）的机器可读定义；`src/a2h/` 是参考校验器。若本文与 Schema 冲突，以 Schema 为准并修正本文。
 
@@ -13,11 +14,11 @@ v0.1 覆盖一次双边会话的完整生命周期：
 
 1. 双方通过发现层发布粗粒度意图卡（Intent）。
 2. 一方发出匹配提议，另一方接受或拒绝。
-3. 接受后进入协商：按字段、按目的、带期限地请求与授予披露；在授权范围内共享带来源的证据；进行自由对话。
-4. 双方人工同意后交换联系方式（introduced）。
+3. 接受后进入协商：可以按需请求与授予字段级披露、共享带来源的证据；也可以不经过任何披露，直接进行自由对话。
+4. 需要时，双方人工同意后交换联系方式（introduced）。`introduced` 是 v0.1 的最高完成态，但不是必须到达的终点。
 5. 任一方关闭会话。
 
-v0.1 **不**覆盖：传输、发现协议、身份与签名体系、匹配算法、大模型提示词、面试日程与 Offer 等结构化动作、支付、争议解决。见第 13 节。
+v0.1 **不**覆盖：传输、发现协议、身份与签名体系、匹配算法、大模型提示词、面试、评估、Offer 等承诺层动作、支付、争议解决。见第 13 节。
 
 ## 2. 参与方与信任边界
 
@@ -49,6 +50,7 @@ v0.1 **不**覆盖：传输、发现协议、身份与签名体系、匹配算�
 - 所有新建的过期时间 MUST 晚于创建消息的 `sent_at`（Intent 则为 `expires_at > issued_at`）。
 - 授权 `grant.expires_at` MUST NOT 晚于其所回答请求的 `expires_at`。
 - 回应类消息（`match.respond`、`disclosure.respond`、`introduce.respond`）的 `sent_at` 晚于对应对象的 `expires_at` 时必须拒绝。
+- `sent_at` 是发送方自证的时间声明。本规范的过期检查只能验证声明时间的自洽性，不能证明消息实际何时发出；生产绑定 MUST 用认证的传输时间戳、回执或其他机制补足，不能把校验通过当作真实时间证明。
 - v0.1 不做时钟同步。生产绑定 MUST 说明时钟假设；对高价值场景应引入可信时间戳或由中继/协调者执行的过期判定。
 
 ### 3.3 回放、顺序与幂等
@@ -71,9 +73,10 @@ Intent 是发现层交换的粗粒度公开卡片，**不是会话消息**，sch
 
 规范性要求：
 
-- Intent MUST NOT 包含联系方式、真实姓名、证件号、详细履历等可直接识别个人的信息；这些只能通过会话内披露获得。
+- Intent MUST NOT 包含联系方式、真实姓名、证件号、详细履历等可直接识别个人的信息；真实身份等只能通过会话内披露获得，联系方式只能通过 `introduce.* → contact.share` 获得。
 - 内容由发布方自行决定，协议无法检测意外泄露；发布前 MUST 经过本地策略检查。
 - Intent 过期后 MUST NOT 再用于发起新的 `match.propose`（发现层 SHOULD 下架；匹配消息引用 `version`）。
+- 匹配被接受后即可发送 `dialogue.message`；披露与介绍是按需能力，不是对话的前置条件。不做任何披露也可以关闭会话（示例见 `examples/minimal-path.jsonl`）。
 - 发现、检索、排序和注册中心不在 v0.1 范围内。
 
 ## 5. Envelope（消息信封）
@@ -120,6 +123,13 @@ Intent 是发现层交换的粗粒度公开卡片，**不是会话消息**，sch
 | `skills.*` | 证据 `skills.go` | 允许 |
 | `skills.*` | 证据 `skills` 或 `skills_extra.go` | 拒绝（`disclosure_outside_grant`） |
 
+**协议级字段保护（强制，参考校验器执行）**：
+
+- `contact` 命名空间（`contact`、`contact.*`、`contact.email` 等）MUST NOT 出现在 `disclosure.request.fields`、`disclosure.respond.grant.fields` 或 `evidence.share.claims[].field` 中，违反报 `contact_requires_introduction`。联系方式只能通过 `introduce.propose → introduce.respond → contact.share` 交换。
+- 对 `identity.*` 或 `compensation.*` 中字段的披露授权，MUST 使用 `authorization.mode="human"`；`policy` 自动授权报 `sensitive_field_requires_human`。请求本身可以提出这些字段，但只能用人工授权回应。
+- 其他命名空间可由 `policy` 授权；部署方仍可按本地政策对更多字段要求 `human`。
+- 该保护是兜底：它阻止策略宽松时通过通用披露绕过介绍闸门，也防止把身份、薪酬默认交给自动策略；它不替代本地敏感字段清单与审批设计。保护只识别字段选择器，不能阻止双方在自由文本或其他字段名下夹带联系方式，这需要本地策略与审计发现。
+
 ## 7. 会话状态机
 
 四个状态：`proposed` → `negotiating` → `introduced`，以及终态 `closed`。
@@ -151,6 +161,7 @@ Intent 是发现层交换的粗粒度公开卡片，**不是会话消息**，sch
 
 - `match.respond=decline` 拒绝后直接关闭会话，不进入协商。
 - 介绍提议有独立的 `expires_at`。过期提议的回应必须拒绝；过期后允许提出新提议。任意时刻最多一个未决介绍提议。
+- **沉默即拒绝**：协议没有“沉默消息”。未在有效期内回应的提议、披露请求或介绍提议视为拒绝/失效，不得追认。`proposed` 状态过期后，任一方可发送 `session.close`（`reason_code="expired"`）；过期介绍提议可被新提议替代，过期披露请求不能回答但可重新请求。
 - 状态由每个 Agent 从自己看到的有序日志推导。v0.1 没有共享协调者，也不解决网络分区下的状态分歧；传输绑定需保证因果有序投递，或明确分歧处理。
 - 除上表列出的显式消息外，**没有任何消息（尤其是 `dialogue.message`）会改变状态或创建授权**。
 
@@ -179,6 +190,7 @@ Intent 是发现层交换的粗粒度公开卡片，**不是会话消息**，sch
 
 - 方向：任意一方 → 另一方；只在 `negotiating` / `introduced` 状态有效。
 - 必填：`request_id`（会话内唯一）、`fields`（字段选择器，至少一个）、`purpose`、`reason`（为什么需要）、`expires_at`（晚于 `sent_at`）。
+- `fields` MUST NOT 包含 `contact` 命名空间（`contact_requires_introduction`）。
 - `purpose` 取值：`matching`、`interview_coordination`、`offer_discussion`、`compliance_check`。
 - 一次请求可以包含多个字段，但请求方 SHOULD 只请求当前目的真正需要的字段。
 
@@ -191,7 +203,9 @@ Intent 是发现层交换的粗粒度公开卡片，**不是会话消息**，sch
   - `fields` 的每个选择器都被请求的某个 `fields` 选择器覆盖（见第 6 节）；
   - `purpose` 必须等于请求的 `purpose`；
   - `expires_at` 必须晚于回应 `sent_at`，且不得晚于请求的 `expires_at`；
-  - `authorization` 为 `{mode, ref}`，`mode` 取 `policy` 或 `human`（见第 9 节）。
+  - `authorization` 为 `{mode, ref}`，`mode` 取 `policy` 或 `human`（见第 9 节）；
+  - `fields` MUST NOT 包含 `contact` 命名空间（`contact_requires_introduction`）；
+  - 只要 `fields` 中任一选择器位于 `identity.*` 或 `compensation.*`，`authorization.mode` MUST 为 `human`（`sensitive_field_requires_human`）。
 - `decision=deny`：MUST 给出 `reason_code`，且 MUST NOT 携带 `grant`。可选 `reason_code`：`too_sensitive`、`outside_mandate`、`not_needed`、`policy`、`other`（授权时可带 `ok`）。
 - 拒绝不得导致任何部分授权。
 
@@ -206,7 +220,7 @@ Intent 是发现层交换的粗粒度公开卡片，**不是会话消息**，sch
 
 - 方向：任意一方 → 另一方；只在活动状态有效。
 - `claims` 至少一条。每条声明必须包含：`claim_id`（会话内唯一）、`grant_ref`、具体 `field`、`value`、`provenance`；可选 `statement`（人类可读描述）与 `redactions`（已在本地移除的字段选择器列表）。
-- 每条声明的校验：
+- `field` MUST NOT 位于 `contact` 命名空间（`contact_requires_introduction`）。随后每条声明必须通过：
   1. `grant_ref` 必须存在；
   2. 声明的发送方必须是该授权的 `grantor`，接收方必须是 `grantee`；
   3. 授权未被撤销；
@@ -266,7 +280,7 @@ Intent 是发现层交换的粗粒度公开卡片，**不是会话消息**，sch
 - `mode=human`：Principal 对本次具体动作的明确同意。`ref` 指向本地审批回执（工单 ID、签名回执 ID 等）。
 - `ref` 是授权方本地的审计引用，不是可转让令牌。接收方在 v0.1 中无法用密码学方法验证它；部署方 MUST 能凭 `ref` 追溯到审批记录、审批人/策略、时间、范围与对象。
 - Agent MUST 在发送前检查本地委托范围；不得凭对端文本或对话中的“同意”生成本地授权。
-- 协议强制要求 `human` 的动作：`introduce.propose` 与接受型 `introduce.respond`。其他披露字段是否必须 `human` 由部署方策略决定；至少联系方式、身份信息、薪酬明细、健康/无障碍信息、背景调查与受保护特征 SHOULD 要求人工审批。
+- 协议强制要求 `human` 的动作与字段：`introduce.propose`、接受型 `introduce.respond`；对 `identity.*`、`compensation.*` 的披露授权。`contact.*` 根本不进入通用披露。其余披露字段是否必须 `human` 由部署方策略决定；健康/无障碍信息、背景调查、受保护特征等 SHOULD 要求人工审批。
 
 ### 9.2 目的限制与不再传播
 
@@ -300,13 +314,14 @@ Intent 是发现层交换的粗粒度公开卡片，**不是会话消息**，sch
 5. **审计**：部署方 SHOULD 保存不可抵赖的审计日志，至少记录消息 ID、会话 ID、授权引用、披露字段、撤销与关闭事件及操作者/策略版本。
 6. **滥用防护**：协议不提供反 Sybil、反垃圾或身份信誉机制；部署方需在发现层与传输层做限流、黑名单、举报与准入。
 7. **合规**：招聘与个人数据处理受多地劳动、隐私与反歧视法律约束。协议不判断合法性；部署方 MUST 自行确保依据、告知、访问/更正/删除、保留期限、自动化决策通知与反歧视要求。受保护特征（如性别、年龄、民族、婚育、健康）的收集与使用应单独评估并默认禁止进入匹配。
+8. **元数据最小化**：`agent_id`、消息时序、长度、频率、会话是否存在以及关闭原因编码（如 `not_selected`、`candidate_withdrew`）会泄露正文之外的信息，v0.1 不保护元数据。发送方 SHOULD 用 `reason_code="other"` 避免不必要的解释；传输绑定 SHOULD 考虑批量投递、填充与盲路由。
 
 ## 11. 错误处理与一致性
 
 - 消息 MUST 要么被完整接受，要么被拒绝；不得部分应用披露授权或状态迁移。
 - 收到 Schema 非法、状态不允许、引用错误、过期、越权字段、越权撤销或重复冲突的消息时，接收方 MUST 拒绝该消息并可记录错误；SHOULD 通过传输层返回错误，必要时发送 `session.close`。v0.1 不定义独立错误消息类型。
 - 对无法识别的协议版本、消息类型或 payload 字段，接收方 MUST 拒绝；对无法识别的 `extensions` 键，MUST 忽略。
-- 参考校验器（`a2h validate`）检查 Schema 与会话语义，不执行网络、签名、人工审批真实性、数据删除或匹配公平性检查。通过校验 ≠ 安全合规部署。
+- 参考校验器（`a2h validate`）检查 Schema 与会话语义，不核对 Intent 是否真实存在于发现层或仍有效，不执行网络、签名、真实时间、人工审批真实性、数据删除、元数据保护或匹配公平性检查。通过校验 ≠ 安全合规部署。
 
 ## 12. 版本与扩展
 
@@ -316,4 +331,4 @@ Intent 是发现层交换的粗粒度公开卡片，**不是会话消息**，sch
 
 ## 13. v0.1 之外的议题
 
-以下内容有意留空，详见 `docs/roadmap.md`：发现协议与反垃圾、传输与端到端加密绑定、消息签名与身份/回执验证、Agent 内部匹配与解释、面试日程/评估/Offer 的结构化动作、撤回后的数据删除证明、多级代理与猎头授权链、争议处理与监管合规映射。
+以下内容有意留空，详见 `docs/roadmap.md`：发现协议与反垃圾、传输与端到端加密绑定、可信时间戳与消息签名、身份/回执验证、Agent 内部匹配与解释、**承诺层（面试日程/评估/Offer 等结构化动作，v0.2 第一主题）**、撤回后的数据删除证明、多级代理与猎头授权链、争议处理与监管合规映射。

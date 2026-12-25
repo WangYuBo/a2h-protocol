@@ -1,8 +1,8 @@
 # A2H · Agent-to-Hiring Protocol
 
-> 让招聘方 Agent 与求职者 Agent 在各自数据不出域的前提下，按同一套协议完成匹配、受控披露与沟通。
+> 让招聘方 Agent 与求职者 Agent 在各自数据不出域的前提下，完成匹配、受控披露、沟通，并在双方人工同意后交换联系方式。
 
-**状态：v0.1 实验性草案。** 当前仓库包含协议规范、JSON Schema、参考校验器和一个可运行的虚构示例会话；尚未定义传输绑定、身份签名与匹配算法，也未发布到任何远程仓库。
+**状态：v0.1 实验性草案 · 承诺前（pre-commitment）协调协议。** v0.1 止于“相互介绍”，面试、评估、Offer 等高承诺动作留待 v0.2 的承诺层。当前仓库包含协议规范、JSON Schema、参考校验器、完整与最小示例会话；尚未定义传输绑定、身份签名与匹配算法，也未发布到任何远程仓库。用「元反空」重审后的结论与改动见 [`docs/meta-review.md`](docs/meta-review.md)。
 
 ## 为什么需要这个协议
 
@@ -31,16 +31,28 @@ A2H 把协议设计在应用层：不规定用哪个模型、数据库、向量�
                     → 沟通 → 双方人工同意后介绍 → 关闭
 ```
 
-数据库和知识库始终留在各自一侧。公开可见的只是粗粒度的 **Intent（意图卡）**；字段级数据通过 `disclosure.request → disclosure.respond → evidence.share` 分阶段流动。
+数据库和知识库始终留在各自一侧。公开可见的只是粗粒度的 **Intent（意图卡）**；字段级数据通过 `disclosure.request → disclosure.respond → evidence.share` 分阶段流动。披露与介绍都按需触发：匹配被接受后即可直接对话，不必先交换任何简历字段。
+
+## v0.1 在承诺阶梯上的位置
+
+| 层级 | 协议载体 | 人工门槛（v0.1） |
+|---|---|---|
+| 关注 | Intent（发现层，协议外） | 本地策略检查 PII |
+| 匹配 | `match.propose` / `match.respond` | 可自动 |
+| 披露 | `disclosure.*` / `evidence.share` | `identity.*`、`compensation.*` 必须 `human`；`contact.*` 禁止进入 |
+| 介绍 | `introduce.*` / `contact.share` | 双方 `human` |
+| 承诺 | 面试、评估、Offer…… | 未定义，属于 v0.2 承诺层 |
 
 ## 核心设计决定
 
 | 决定 | 含义 |
 |---|---|
 | 数据不出域 | 协议消息里不传整份简历、岗位库或索引；只传结论、结构化声明和本地来源引用。 |
-| 先匹配，再披露 | `match.respond=accept` 之后才有协商会话；披露必须逐字段、按目的、带期限地授权。 |
-| 授权分两级 | `policy`（常设策略自动授权）与 `human`（人工审批回执）；交换联系方式必须双方都是 `human`。 |
+| 先匹配，再披露 | `match.respond=accept` 之后才有协商会话；披露必须逐字段、按目的、带期限地授权，也可以完全不用披露。 |
+| 授权分两级 | `policy`（常设策略自动授权）与 `human`（人工审批回执）。`identity.*`、`compensation.*` 授权必须 `human`。 |
+| 联系方式单列闸门 | `contact.*` 不能通过通用披露请求或授权获得，只能走 `introduce.propose → introduce.respond → contact.share`，且介绍必须双方 `human`。 |
 | 对话不是授权 | `dialogue.message` 永远不改变授权或会话状态；一切状态变化走显式消息。 |
+| 沉默即拒绝 | 提议、披露请求、介绍提议过期即失效，不能被追认；过期后只能关闭会话或重新提议。 |
 | 可撤回 | 披露授权可随时 `disclosure.revoke`；关闭会话后不得再披露。 |
 | 声明不等于事实 | 每条证据自带来源与证明等级；协议本身不"验证"任何简历内容。 |
 | 可回放 | 参考校验器按因果顺序回放消息，检查状态机、回执引用、授权范围和过期时间。 |
@@ -53,29 +65,43 @@ A2H 把协议设计在应用层：不规定用哪个模型、数据库、向量�
 uv sync
 uv run a2h demo
 uv run a2h validate examples/happy-path.jsonl
+uv run a2h validate examples/minimal-path.jsonl
 uv run --offline python -m unittest discover -s tests -v
 ```
 
-`a2h demo --jsonl` 会输出内置示例会话的 JSON Lines，`examples/happy-path.jsonl` 由它生成。`a2h validate <file.jsonl> --json` 输出机器可读的会话摘要。退出码：`0` 通过，`1` 协议或消息格式错误，`2` 文件或使用错误。
+`a2h demo --jsonl` 会输出内置示例会话的 JSON Lines，`examples/happy-path.jsonl` 由它生成。`examples/minimal-path.jsonl` 展示不经过任何披露与介绍的最小路径（匹配 → 对话 → 关闭）。`a2h validate <file.jsonl> --json` 输出机器可读的会话摘要。退出码：`0` 通过，`1` 协议或消息格式错误，`2` 文件或使用错误。
 
 ## 仓库结构
 
 | 路径 | 内容 |
 |---|---|
 | [`docs/protocol.md`](docs/protocol.md) | v0.1 规范正文：对象、消息、状态机、授权、安全要求。 |
-| [`docs/architecture.md`](docs/architecture.md) | 架构、部署形态与一次完整会话的时序。 |
+| [`docs/architecture.md`](docs/architecture.md) | 架构、部署形态（直连/中继/便携）与一次完整会话的时序。 |
+| [`docs/meta-review.md`](docs/meta-review.md) | 用「元反空」重审后的定位纠偏、漏洞修复与边界。 |
 | [`docs/threat-model.md`](docs/threat-model.md) | 威胁模型：哪些问题 v0.1 已处理，哪些只是路线图。 |
-| [`docs/roadmap.md`](docs/roadmap.md) | 下一版要回答的开放问题。 |
+| [`docs/roadmap.md`](docs/roadmap.md) | 下一版要回答的开放问题（承诺层、可信时间戳等）。 |
 | [`schemas/`](schemas/) | JSON Schema 2020-12：`envelope`、`intent` 与 11 种 payload。 |
 | [`src/a2h/`](src/a2h/) | 参考实现：Schema 校验、会话回放校验器、CLI 与示例生成。 |
-| [`examples/`](examples/) | 虚构的岗位/候选人意图卡与 15 条消息的完整示例会话。 |
-| [`tests/`](tests/) | 针对结构、状态机、授权边界和撤回/过期的单元测试。 |
+| [`examples/`](examples/) | 虚构的意图卡、15 条消息的完整会话，以及 5 条消息的最小路径。 |
+| [`tests/`](tests/) | 针对结构、状态机、敏感字段、授权边界和撤回/过期的单元测试。 |
 
 ## v0.1 边界
 
-**已定义**：意图卡；11 种消息（匹配提议/应答、披露请求/授权/拒绝/撤回、证据共享、对话、介绍提议/应答、联系方式共享、关闭会话）；四态会话机（`proposed → negotiating → introduced → closed`）；字段选择器与授权范围；参考校验器。
+**已定义**：意图卡；11 种消息（匹配提议/应答、披露请求/授权/拒绝/撤回、证据共享、对话、介绍提议/应答、联系方式共享、关闭会话）；四态会话机（`proposed → negotiating → introduced → closed`）；字段选择器与授权范围；`contact.*` 禁止通用披露、`identity.*`/`compensation.*` 必须人工授权；参考校验器。v0.1 是**承诺前**协议，完成态可以停在 `closed`，也可以停在 `introduced` 交给线下或后续承诺层。
 
-**未定义**：Agent 发现与注册中心、传输层与端到端加密、签名与身份认证、人工审批的界面与凭据验证、匹配排序算法、面试日程/Offer 的结构化动作、多级代理（猎头/外包）、争议处理与合规流程。这些是有意留给后续版本或传输绑定解决的问题，见 [`docs/roadmap.md`](docs/roadmap.md)。
+**未定义**：面试、评估、Offer 等**承诺层**动作（v0.2 第一主题）；Agent 发现与注册中心、传输层与端到端加密、签名与身份认证、人工审批的界面与凭据验证、匹配排序算法、多级代理（猎头/外包）、争议处理与合规流程。这些是有意留给后续版本或传输绑定解决的问题，见 [`docs/roadmap.md`](docs/roadmap.md)。
+
+## 什么时候不该用 A2H
+
+| 场景 | 更合适的系统 | 原因 |
+|---|---|---|
+| 高度信任的双方（内部转岗、熟人合作） | 直接沟通 + 合同/邮件确认 | 协议结构化开销大于收益 |
+| 低价值、大批量、海投式招聘 | 招聘平台 / ATS 筛选 | 双向协商与人工审批成本过高 |
+| 双方都不愿向对方披露任何字段 | 可信中立撮合、隐私集合求交（PSI）/安全多方计算 | A2H 不提供零知识匹配 |
+| 以监管审计、反歧视举证为核心 | 合规招聘系统 + 独立审计 | A2H 不验证公平性，不替代法律流程 |
+| 仅需一次性收集表单 | 结构化申请表 | 不需要会话状态机与授权链 |
+
+A2H 也不要求双方都有常驻在线 Agent：transcript 是可携带的 JSON Lines 文档，可以通过邮件、ATS 或人工上传交接，由任一方用 `a2h validate` 独立校验。详见 [`docs/architecture.md`](docs/architecture.md)。
 
 ## 许可
 

@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import copy
+import json
 import unittest
 
+from a2h.demo import EXAMPLES_DIR
 from a2h.errors import ProtocolError
 from a2h.session import (
     _field_covers,
@@ -70,6 +72,26 @@ class HappyPathTests(unittest.TestCase):
         self.assertIn("claim_candidate_go_001", session.claim_ids)
 
 
+class MinimalPathExampleTests(unittest.TestCase):
+    def test_minimal_path_needs_neither_disclosure_nor_introduction(self) -> None:
+        path = EXAMPLES_DIR / "minimal-path.jsonl"
+        messages = [
+            json.loads(line)
+            for line in path.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        result = validate_transcript(messages)
+        session = next(iter(result.sessions.values()))
+        self.assertEqual(session.state, "closed")
+        self.assertEqual(session.close_reason, "mismatch")
+        self.assertEqual(session.requests, {})
+        self.assertEqual(session.grants, {})
+        self.assertEqual(session.claim_ids, set())
+        self.assertEqual(session.dialogue_ids, {"min_dlg_001", "min_dlg_002"})
+        self.assertEqual(session.accepted_channels, [])
+        self.assertEqual(session.contacts_shared, set())
+
+
 class FieldSelectorTests(unittest.TestCase):
     def test_field_cover_semantics(self) -> None:
         self.assertTrue(_field_covers("skills.*", "skills.go"))
@@ -93,6 +115,21 @@ class MatchProposalTests(unittest.TestCase):
         messages = happy()
         messages[1]["sent_at"] = "2026-12-26T09:00:01Z"
         expect_error(self, messages, "proposal_expired")
+
+    def test_expired_proposal_can_be_closed_as_expired(self) -> None:
+        messages = prefix_through("msg_001")
+        close = message(
+            "msg_001e",
+            "session.close",
+            "2026-12-26T10:00:00Z",
+            CANDIDATE,
+            RECRUITER,
+            {"reason_code": "expired", "message": "匹配提议已过期。"},
+        )
+        result = validate_transcript(messages + [close])
+        session = next(iter(result.sessions.values()))
+        self.assertEqual(session.state, "closed")
+        self.assertEqual(session.close_reason, "expired")
 
     def test_proposer_cannot_answer_own_proposal(self) -> None:
         messages = prefix_through("msg_001")
@@ -146,6 +183,61 @@ class DisclosureTests(unittest.TestCase):
         messages[3]["payload"]["grant"]["expires_at"] = "2026-12-27T09:00:00Z"
         expect_error(self, messages, "grant_exceeds_request")
 
+    def test_contact_fields_cannot_use_generic_disclosure(self) -> None:
+        messages = prefix_through("msg_002")
+        request = message(
+            "msg_003_contact",
+            "disclosure.request",
+            "2026-12-25T09:06:00Z",
+            RECRUITER,
+            CANDIDATE,
+            {
+                "request_id": "req_contact_001",
+                "fields": ["contact.email"],
+                "purpose": "matching",
+                "reason": "尝试绕过介绍流程直接索要邮箱。",
+                "expires_at": "2026-12-26T09:00:00Z",
+            },
+        )
+        expect_error(self, messages + [request], "contact_requires_introduction")
+
+    def test_contact_evidence_is_never_allowed_through_disclosure(self) -> None:
+        messages = happy()
+        messages[6]["payload"]["claims"][0]["field"] = "contact.email"
+        expect_error(self, messages, "contact_requires_introduction")
+
+    def test_identity_grant_requires_human_authorization(self) -> None:
+        messages = happy()
+        messages[2]["payload"]["fields"].append("identity.full_name")
+        messages[3]["payload"]["grant"]["fields"].append("identity.full_name")
+        expect_error(self, messages, "sensitive_field_requires_human")
+
+    def test_identity_grant_is_allowed_with_human_authorization(self) -> None:
+        messages = happy()
+        messages[2]["payload"]["fields"].append("identity.full_name")
+        messages[3]["payload"]["grant"]["fields"].append("identity.full_name")
+        messages[3]["payload"]["grant"]["authorization"] = {
+            "mode": "human",
+            "ref": "approval:candidate-20261225-identity",
+        }
+        result = validate_transcript(messages)
+        session = next(iter(result.sessions.values()))
+        self.assertEqual(session.state, "closed")
+        self.assertIn(
+            "identity.full_name",
+            session.grants["grant_candidate_skills_001"].fields,
+        )
+
+    def test_compensation_grant_requires_human_authorization(self) -> None:
+        messages = happy()
+        messages[4]["payload"]["fields"].append("compensation.expectation")
+        messages[5]["payload"]["grant"]["fields"].append("compensation.expectation")
+        messages[5]["payload"]["grant"]["authorization"] = {
+            "mode": "policy",
+            "ref": "policy:auto-comp",
+        }
+        expect_error(self, messages, "sensitive_field_requires_human")
+
     def test_deny_is_valid_and_creates_no_grant(self) -> None:
         messages = prefix_through("msg_003")
         deny = message(
@@ -193,7 +285,7 @@ class DisclosureTests(unittest.TestCase):
 class EvidenceTests(unittest.TestCase):
     def test_evidence_outside_grant_is_rejected(self) -> None:
         messages = happy()
-        messages[6]["payload"]["claims"][0]["field"] = "contact.email"
+        messages[6]["payload"]["claims"][0]["field"] = "education.degree"
         expect_error(self, messages, "disclosure_outside_grant")
 
     def test_evidence_cannot_borrow_other_partys_grant(self) -> None:
@@ -315,6 +407,31 @@ class IntroductionAndContactTests(unittest.TestCase):
         messages = happy()
         messages[11]["sent_at"] = "2026-12-26T09:00:01Z"
         expect_error(self, messages, "introduction_expired")
+
+    def test_expired_introduction_can_be_replaced(self) -> None:
+        messages = prefix_through("msg_011")
+        replacement = message(
+            "msg_011b",
+            "introduce.propose",
+            "2026-12-26T09:05:00Z",
+            CANDIDATE,
+            RECRUITER,
+            {
+                "channels": ["email"],
+                "message": "上一份提议已过期，重新提议先交换邮箱。",
+                "expires_at": "2026-12-27T09:00:00Z",
+                "authorization": {
+                    "mode": "human",
+                    "ref": "approval:candidate-20261226-01",
+                },
+            },
+        )
+        result = validate_transcript(messages + [replacement])
+        session = next(iter(result.sessions.values()))
+        self.assertIsNotNone(session.introduction)
+        self.assertEqual(session.introduction.proposal_message_id, "msg_011b")
+        self.assertEqual(session.introduction.status, "pending")
+        self.assertEqual(session.state, "negotiating")
 
     def test_accepted_channels_must_be_proposed(self) -> None:
         messages = happy()

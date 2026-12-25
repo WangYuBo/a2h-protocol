@@ -14,15 +14,18 @@ uv run --offline python -m unittest discover -s tests -v
 ## 结构
 
 - `docs/protocol.md`：规范正文（规范性要求看这里）。
+- `docs/meta-review.md`：用「元反空」重审的记录；修订定位或边界前先读它。
 - `schemas/`：线格式的唯一机器可读来源；`envelope.schema.json` + `payloads/<type>.schema.json` + `intent.schema.json`。
 - `src/a2h/schema.py`：Schema 与时间/意图校验；`session.py`：按因果顺序回放 transcript 的语义校验器；`demo.py`：固定的虚构示例；`cli.py`：CLI。
-- `examples/happy-path.jsonl` 由 `uv run a2h demo --jsonl` 生成，测试会比对二者一致。
+- `src/a2h/constants.py` 定义协议级字段保护：`contact` 命名空间禁止进入通用披露，`identity`/`compensation` 授权必须是 `human`。
+- `examples/happy-path.jsonl` 由 `uv run a2h demo --jsonl` 生成，测试会比对二者一致；`examples/minimal-path.jsonl` 由测试回放校验。
 - `tests/`：标准库 `unittest`，不引入 pytest。
 
 ## 修改约定
 
 - 改线格式：同时更新 `schemas/`、`src/a2h/session.py`、`docs/protocol.md`、`docs/architecture.md` 相关示例和测试。
-- 改示例会话：改 `src/a2h/demo.py`，重新生成 `examples/happy-path.jsonl`。
+- 改披露规则：检查 `CONTACT_NAMESPACE` / `HUMAN_ONLY_NAMESPACES` 与 `docs/protocol.md` 第 6 节、`docs/threat-model.md` 是否一致；新增错误码要有测试。
+- 改示例会话：改 `src/a2h/demo.py`，重新生成 `examples/happy-path.jsonl`；改 `minimal-path.jsonl` 需保持可由 `a2h validate` 回放。
 - 新增消息类型：加 payload schema、`constants.MESSAGE_TYPES`、校验器处理函数与文档；保持 `envelope.schema.json` 的 `type` 枚举同步。
 - 错误码是测试断言的一部分（`ProtocolError.code`），修改前先看 `tests/test_protocol.py`。
 - 不要在没有明确许可决策前添加 `LICENSE` 或推送到远程仓库。

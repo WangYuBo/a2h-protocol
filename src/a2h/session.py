@@ -7,7 +7,12 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Iterable
 
-from .constants import ACTIVE_STATES, ROLE_INTENT_KIND
+from .constants import (
+    ACTIVE_STATES,
+    CONTACT_NAMESPACE,
+    HUMAN_ONLY_NAMESPACES,
+    ROLE_INTENT_KIND,
+)
 from .errors import ProtocolError
 from .schema import parse_time, validate_message
 
@@ -159,6 +164,11 @@ def _request_covers(request_ref: str, grant_ref: str) -> bool:
     if request_ref.endswith(".*"):
         return grant_ref.startswith(request_ref[:-1])
     return False
+
+
+def _in_namespace(selector: str, namespace: str) -> bool:
+    """Whether a concrete field or selector lies inside a namespace."""
+    return selector == namespace or selector.startswith(namespace + ".")
 
 
 def _fingerprint(message: dict[str, Any]) -> str:
@@ -397,6 +407,13 @@ class _Replay:
             raise ProtocolError(
                 "duplicate_request_id", f"request id {request_id!r} already exists"
             )
+        for requested_field in payload["fields"]:
+            if _in_namespace(requested_field, CONTACT_NAMESPACE):
+                raise ProtocolError(
+                    "contact_requires_introduction",
+                    f"field {requested_field!r} may only be exchanged through "
+                    "introduce.* followed by contact.share",
+                )
         expires_at = parse_time(
             payload["expires_at"], "disclosure.request.expires_at"
         )
@@ -473,6 +490,23 @@ class _Replay:
                         f"granted field {granted_field!r} is not covered by request "
                         f"{request_id!r}",
                     )
+            authorization = grant_payload["authorization"]
+            for granted_field in grant_payload["fields"]:
+                if _in_namespace(granted_field, CONTACT_NAMESPACE):
+                    raise ProtocolError(
+                        "contact_requires_introduction",
+                        f"field {granted_field!r} may only be exchanged through "
+                        "introduce.* followed by contact.share",
+                    )
+                if authorization["mode"] != "human" and any(
+                    _in_namespace(granted_field, namespace)
+                    for namespace in HUMAN_ONLY_NAMESPACES
+                ):
+                    raise ProtocolError(
+                        "sensitive_field_requires_human",
+                        f"granted field {granted_field!r} requires "
+                        "authorization.mode='human'",
+                    )
             grant_expires_at = parse_time(
                 grant_payload["expires_at"], "disclosure.respond.grant.expires_at"
             )
@@ -491,7 +525,6 @@ class _Replay:
                 raise ProtocolError(
                     "duplicate_grant_id", f"grant id {grant_id!r} already exists"
                 )
-            authorization = grant_payload["authorization"]
             session.grants[grant_id] = Grant(
                 grant_id=grant_id,
                 request_id=request_id,
@@ -549,6 +582,12 @@ class _Replay:
             if claim_id in session.claim_ids or claim_id in new_claim_ids:
                 raise ProtocolError(
                     "duplicate_claim_id", f"claim id {claim_id!r} already exists"
+                )
+            if _in_namespace(claim["field"], CONTACT_NAMESPACE):
+                raise ProtocolError(
+                    "contact_requires_introduction",
+                    f"claim field {claim['field']!r} may only be exchanged through "
+                    "introduce.* followed by contact.share",
                 )
             grant = session.grants.get(claim["grant_ref"])
             if grant is None:

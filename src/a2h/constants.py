@@ -29,3 +29,9 @@ PURPOSES = (
 CHANNELS = ("email", "phone", "im")
 
 ACTIVE_STATES = ("negotiating", "introduced")
+
+# Protocol-level disclosure guardrails. contact.* is never available through
+# generic disclosure; identity.* and compensation.* grants require a human
+# authorization receipt even when a standing policy would allow them.
+CONTACT_NAMESPACE = "contact"
+HUMAN_ONLY_NAMESPACES = ("identity", "compensation")
