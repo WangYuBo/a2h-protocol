@@ -80,6 +80,7 @@ uv run --offline python -m unittest discover -s tests -v
 | [`docs/meta-review.md`](docs/meta-review.md) | 用「元反空」重审后的定位纠偏、漏洞修复与边界。 |
 | [`docs/threat-model.md`](docs/threat-model.md) | 威胁模型：哪些问题 v0.1 已处理，哪些只是路线图。 |
 | [`docs/roadmap.md`](docs/roadmap.md) | 下一版要回答的开放问题（承诺层、可信时间戳等）。 |
+| [`docs/research/2026-12-agent-protocols.md`](docs/research/2026-12-agent-protocols.md) | 2026-12 Agent 间协议调研：A2A/MCP/AP2/UCP 等选型与对 A2H 的建议（含工作流原始产物）。 |
 | [`schemas/`](schemas/) | JSON Schema 2020-12：`envelope`、`intent` 与 11 种 payload。 |
 | [`src/a2h/`](src/a2h/) | 参考实现：Schema 校验、会话回放校验器、CLI 与示例生成。 |
 | [`examples/`](examples/) | 虚构的意图卡、15 条消息的完整会话，以及 5 条消息的最小路径。 |
