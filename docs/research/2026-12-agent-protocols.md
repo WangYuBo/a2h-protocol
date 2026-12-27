@@ -193,7 +193,7 @@ A2H 核心（自研）：Intent → Match → Disclosure Grant → Evidence → 
 
 ### 4.2 优先级
 
-1. **先定许可证。** 若计划走 A2A 生态扩展甚至 Official 路径，Apache-2.0 是务实选择（Official 扩展要求 Apache-2.0）；若不接入则独立决定。当前仓库尚未选择许可证。
+1. **先定许可证。** 若计划走 A2A 生态扩展甚至 Official 路径，Apache-2.0 是务实选择（Official 扩展要求 Apache-2.0）；若不接入则独立决定。本仓库已于 2026-12 采用 Apache-2.0。
 2. **v0.2 核心：把 `authorization.ref` 变成可验证回执。** 采用 AP2 式 open/closed mandate 与 Trusted Surface 思路：封闭 Schema 定义签发方、Principal、Agent、`session_id`、字段集合、`purpose`、`expires_at`、`nonce`、内容哈希与签名；支持 selective disclosure（SD-JWT）与哈希绑定；审批生成路径必须独立于对话模型。
 3. **传输绑定：HTTPS+JSON。** JWS+JCS 签 `from`、`sent_at`、`payload`；OAuth 2.1/mTLS + 域名/JWKS 绑定 `agent_id`；加可信时间戳/回执解决 `sent_at` 自证问题；保持与 Portable JSONL 语义等价。
 4. **MCP 本地桥。** 为简历库、岗位知识库、审批箱写最小 MCP Server，优先 stdio；A2H Agent 做策略、授权与日志，MCP 只暴露受控查询与动作，不把原始数据库交给模型。
@@ -283,7 +283,7 @@ A2H 核心（自研）：Intent → Match → Disclosure Grant → Evidence → 
 
 ## 7. 下一步决策清单
 
-- [ ] 选择许可证：是否走 A2A Official 扩展路径（Apache-2.0）？
+- [x] 选择许可证：采用 Apache-2.0（2026-12，见 [LICENSE](../../LICENSE)）。
 - [ ] v0.2 是否将 `authorization.ref` 升级为可验证回执（AP2 风格）？
 - [ ] 发现层采用 `.well-known` Agent Card/Intent 卡，还是先只保留 Portable JSONL？
 - [ ] 是否将 A2H 发布为 A2A 独立扩展（自有域名 URI），以及何时做？

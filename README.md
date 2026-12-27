@@ -122,4 +122,4 @@ A2H 也不要求双方都有常驻在线 Agent：transcript 是可携带的 JSON
 
 ## 许可
 
-尚未选择开源许可。如需公开发布，先确定许可证与发布仓库。
+Copyright 2026 WangYuBo。本项目采用 [Apache License 2.0](LICENSE) 授权，详见 [NOTICE](NOTICE)。
