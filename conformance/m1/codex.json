@@ -1,0 +1,7 @@
+[
+  {"line":1,"patch":{"data":{"onsite":0}},"valid":true,"why":"无需到岗也是合法岗位约束"},
+  {"line":6,"patch":{"data":{"field":"compensation.expected","purpose":"matching","ref":"hidden"}},"valid":false,"why":"请求不得夹带引用"},
+  {"line":2,"patch":{"data":{"decision":"accept","authorization":{}}},"valid":false,"why":"接受沟通不得附加授权"},
+  {"line":5,"patch":{"to":"recruiter"},"valid":false,"why":"证据接收方不能是发件人自己"},
+  {"line":9,"patch":{"data":{"reason":"other","note":"x"}},"valid":false,"why":"关闭时也不得夹带附言"}
+]

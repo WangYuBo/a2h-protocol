@@ -1,5 +1,7 @@
 # a2h-protocol
 
+M1 双端交付见 docs/m1.md 和 docs/decisions/m1.md。两端 TypeScript engine 必须独立；单行 Schema 位于 src/a2h/m1/row.schema.json。用 npm ci、npm run typecheck、npm test、npm run demo 与下列 Python 回归命令验收。许可证待定。
+
 A2H（Agent-to-Hiring）协议：规范、JSON Schema 与参考校验器。文档用中文，代码与标识符用英文。
 
 ## 常用命令

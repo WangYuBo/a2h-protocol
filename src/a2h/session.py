@@ -75,6 +75,7 @@ class Session:
     proposal_message_id: str
     proposal_expires_at: datetime
     state: str = "proposed"
+    accept_message_id: str | None = None
     message_ids: set[str] = field(default_factory=set)
     requests: dict[str, DisclosureRequest] = field(default_factory=dict)
     grants: dict[str, Grant] = field(default_factory=dict)
@@ -185,6 +186,7 @@ class _Replay:
     def __init__(self) -> None:
         self.sessions: dict[str, Session] = {}
         self.message_by_id: dict[str, dict[str, Any]] = {}
+        self.retry_ids: dict[str, str] = {}
         self.idempotency: dict[tuple[str, str], tuple[str, str]] = {}
         self.delivered: list[dict[str, Any]] = []
         self.duplicates = 0
@@ -206,8 +208,13 @@ class _Replay:
         message_id = message["id"]
         message_type = message["type"]
 
+        if message_id in self.retry_ids:
+            if self.retry_ids[message_id] != json.dumps(message, sort_keys=True):
+                raise ProtocolError("duplicate_message_id", "retry id reused")
+            self.duplicates += 1
+            return
         if message_id in self.message_by_id:
-            if self.message_by_id[message_id] == message:
+            if json.dumps(self.message_by_id[message_id], sort_keys=True) == json.dumps(message, sort_keys=True):
                 self.duplicates += 1
                 return
             raise ProtocolError(
@@ -220,6 +227,7 @@ class _Replay:
         if idempotency_scope in self.idempotency:
             previous_fingerprint, previous_id = self.idempotency[idempotency_scope]
             if previous_fingerprint == fingerprint:
+                self.retry_ids[message_id] = json.dumps(message, sort_keys=True)
                 self.duplicates += 1
                 return
             raise ProtocolError(
@@ -256,6 +264,14 @@ class _Replay:
                         f"reply_to {reply_to!r} does not reference an earlier message "
                         "in this session",
                     )
+            # Check dependencies, not the timestamps of unrelated messages.
+            dependencies = [session.proposal_message_id]
+            if reply_to is not None:
+                dependencies.append(reply_to)
+            if session.accept_message_id:
+                dependencies.append(session.accept_message_id)
+            if any(sent_at < parse_time(self.message_by_id[k]["sent_at"]) for k in dependencies):
+                raise ProtocolError("causal_time", "timestamp predates its cause")
             handler = getattr(self, "_on_" + message_type.replace(".", "_"))
             handler(message, session, frm, to, sent_at)
 
@@ -386,6 +402,7 @@ class _Replay:
             )
 
         if message["payload"]["decision"] == "accept":
+            session.accept_message_id = message["id"]
             session.state = "negotiating"
         else:
             session.state = "closed"
@@ -564,6 +581,8 @@ class _Replay:
                 "grant_already_revoked",
                 f"disclosure grant {grant_id!r} was already revoked",
             )
+        if sent_at < grant.granted_at:
+            raise ProtocolError("causal_time", "revocation predates grant")
         grant.revoked_at = sent_at
         grant.revoke_message_id = message["id"]
 
@@ -608,6 +627,8 @@ class _Replay:
                     "grant_revoked",
                     f"disclosure grant {grant.grant_id!r} has been revoked",
                 )
+            if sent_at < grant.granted_at:
+                raise ProtocolError("causal_time", "claim predates grant")
             if sent_at > grant.expires_at:
                 raise ProtocolError(
                     "grant_expired",
@@ -658,7 +679,6 @@ class _Replay:
                     "introduction_pending",
                     "an introduction proposal is already awaiting a response",
                 )
-            current.status = "expired"
         payload = message["payload"]
         expires_at = parse_time(
             payload["expires_at"], "introduce.propose.expires_at"

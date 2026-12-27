@@ -1,0 +1,17 @@
+{
+  "name": "a2h-direct-match",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=24"},
+  "scripts": {
+    "candidate": "node implementations/candidate/cli.ts",
+    "recruiter": "node implementations/recruiter/cli.ts",
+    "demo": "node conformance/m1/demo.ts",
+    "test": "node --test conformance/m1/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3"
+  }
+}

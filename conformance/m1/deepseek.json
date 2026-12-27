@@ -1,0 +1,7 @@
+[
+  {"line":1,"patch":{"data":{"onsite":7}},"valid":true,"why":"每周最低到岗天数取闭区间上界7，其余流程完整"},
+  {"line":1,"patch":{"data":{"onsite":8}},"valid":false,"why":"每周最低到岗天数超出上界7"},
+  {"line":2,"patch":{"prev":"-"},"valid":false,"why":"只有首行prev可为\"-\"，第2行必须引用第1行哈希"},
+  {"line":9,"patch":{"from":"candidate","to":"recruiter"},"valid":true,"why":"accept后第9行允许求职者关闭会话"},
+  {"line":4,"patch":{"data":{"decision":"deny"}},"valid":false,"why":"deny立即终止且不产生grant，后续第5行证据无有效回执可引用"}
+]

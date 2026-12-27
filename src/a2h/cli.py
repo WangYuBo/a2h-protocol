@@ -102,6 +102,19 @@ def _run_demo(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_m1(args: argparse.Namespace) -> int:
+    from .m1_verify import verify_m1
+
+    try:
+        with open(args.path, "rb") as log, open(args.trust, "rb") as pins:
+            result = verify_m1(log.read(16385), pins.read(16385), args.job)
+    except OSError:
+        print("cannot read log or trust file", file=sys.stderr)
+        return 2
+    print(json.dumps(result))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="a2h",
@@ -130,6 +143,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="print a machine-readable result summary",
     )
     validate_parser.set_defaults(func=_run_validate)
+    m1 = subparsers.add_parser("verify-m1", help="verify a signed M1 transcript offline")
+    m1.add_argument("path")
+    m1.add_argument("--trust", required=True)
+    m1.add_argument("--job", required=True)
+    m1.set_defaults(func=_run_m1)
     return parser
 
 

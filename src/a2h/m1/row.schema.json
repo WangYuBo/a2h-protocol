@@ -1,0 +1,303 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A2H M1 signed row",
+  "type": "object",
+  "properties": {
+    "body": {
+      "$ref": "#/$defs/body"
+    },
+    "sig": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+\\.\\.[A-Za-z0-9_-]{86}$"
+    }
+  },
+  "required": [
+    "body",
+    "sig"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "role": {
+      "enum": [
+        "candidate",
+        "recruiter"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$",
+      "maxLength": 32
+    },
+    "time": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "field": {
+      "enum": [
+        "compensation.budget",
+        "compensation.expected"
+      ]
+    },
+    "amount": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100000000
+    },
+    "body": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "const": "a2h/0.2-m1"
+        },
+        "session": {
+          "$ref": "#/$defs/id"
+        },
+        "job": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,40}$"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "prev": {
+          "type": "string",
+          "pattern": "^(-|[a-f0-9]{64})$"
+        },
+        "from": {
+          "$ref": "#/$defs/role"
+        },
+        "to": {
+          "$ref": "#/$defs/role"
+        },
+        "at": {
+          "$ref": "#/$defs/time"
+        },
+        "exp": {
+          "$ref": "#/$defs/time"
+        },
+        "type": {
+          "enum": [
+            "match.propose",
+            "match.respond",
+            "disclosure.request",
+            "disclosure.respond",
+            "evidence.share",
+            "session.close"
+          ]
+        },
+        "data": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "protocol",
+        "session",
+        "job",
+        "id",
+        "prev",
+        "from",
+        "to",
+        "at",
+        "exp",
+        "type",
+        "data"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "properties": {
+            "type": {
+              "const": "match.propose"
+            },
+            "data": {
+              "$ref": "#/$defs/match.propose"
+            }
+          }
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "match.respond"
+            },
+            "data": {
+              "$ref": "#/$defs/match.respond"
+            }
+          }
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "disclosure.request"
+            },
+            "data": {
+              "$ref": "#/$defs/disclosure.request"
+            }
+          }
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "disclosure.respond"
+            },
+            "data": {
+              "$ref": "#/$defs/disclosure.respond"
+            }
+          }
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "evidence.share"
+            },
+            "data": {
+              "$ref": "#/$defs/evidence.share"
+            }
+          }
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "session.close"
+            },
+            "data": {
+              "$ref": "#/$defs/session.close"
+            }
+          }
+        }
+      ]
+    },
+    "grant": {
+      "type": "object",
+      "properties": {
+        "decision": {
+          "const": "grant"
+        },
+        "mode": {
+          "const": "human"
+        },
+        "field": {
+          "$ref": "#/$defs/field"
+        },
+        "purpose": {
+          "const": "matching"
+        },
+        "min": {
+          "$ref": "#/$defs/amount"
+        },
+        "max": {
+          "$ref": "#/$defs/amount"
+        }
+      },
+      "required": [
+        "decision",
+        "mode",
+        "field",
+        "purpose",
+        "min",
+        "max"
+      ],
+      "additionalProperties": false
+    },
+    "match.propose": {
+      "type": "object",
+      "properties": {
+        "onsite": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 7
+        }
+      },
+      "required": [
+        "onsite"
+      ],
+      "additionalProperties": false
+    },
+    "match.respond": {
+      "type": "object",
+      "properties": {
+        "decision": {
+          "enum": [
+            "accept",
+            "decline"
+          ]
+        }
+      },
+      "required": [
+        "decision"
+      ],
+      "additionalProperties": false
+    },
+    "disclosure.request": {
+      "type": "object",
+      "properties": {
+        "field": {
+          "$ref": "#/$defs/field"
+        },
+        "purpose": {
+          "const": "matching"
+        }
+      },
+      "required": [
+        "field",
+        "purpose"
+      ],
+      "additionalProperties": false
+    },
+    "disclosure.respond": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/grant"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "decision": {
+              "const": "deny"
+            }
+          },
+          "required": [
+            "decision"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "evidence.share": {
+      "type": "object",
+      "properties": {
+        "field": {
+          "$ref": "#/$defs/field"
+        },
+        "grant": {
+          "$ref": "#/$defs/id"
+        },
+        "min": {
+          "$ref": "#/$defs/amount"
+        },
+        "max": {
+          "$ref": "#/$defs/amount"
+        }
+      },
+      "required": [
+        "field",
+        "grant",
+        "min",
+        "max"
+      ],
+      "additionalProperties": false
+    },
+    "session.close": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "const": "other"
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
