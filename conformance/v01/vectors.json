@@ -1,0 +1,401 @@
+{
+  "format": "a2h/conformance-v01",
+  "description": "A2H v0.1 (a2h/0.1) schema and semantic test vectors. Each case starts from a base document (an example intent, a happy-path message, or an example transcript) and applies an RFC 6902 JSON Patch subset (add/replace/remove). valid=true means the reference validator accepts the result; valid=false means it raises ProtocolError with the listed error code.",
+  "cases": [
+    {
+      "id": "intent-job-valid",
+      "kind": "intent",
+      "base": "job",
+      "valid": true,
+      "why": "示例岗位 Intent 合法"
+    },
+    {
+      "id": "intent-candidate-valid",
+      "kind": "intent",
+      "base": "candidate",
+      "valid": true,
+      "why": "示例求职 Intent 合法"
+    },
+    {
+      "id": "intent-extension-allowed",
+      "kind": "intent",
+      "base": "job",
+      "patch": [
+        {"op": "add", "path": "/extensions", "value": {"acme.pilot": true}}
+      ],
+      "valid": true,
+      "why": "扩展键使用反向域名命名空间时允许出现"
+    },
+    {
+      "id": "intent-missing-required-field",
+      "kind": "intent",
+      "base": "job",
+      "patch": [{"op": "remove", "path": "/summary"}],
+      "valid": false,
+      "error": "schema_invalid",
+      "why": "缺少必填字段 summary"
+    },
+    {
+      "id": "intent-unknown-facet",
+      "kind": "intent",
+      "base": "job",
+      "patch": [{"op": "add", "path": "/facets/unknown_facet", "value": true}],
+      "valid": false,
+      "error": "schema_invalid",
+      "why": "facets 不允许未定义键"
+    },
+    {
+      "id": "intent-wrong-protocol",
+      "kind": "intent",
+      "base": "job",
+      "patch": [{"op": "replace", "path": "/protocol", "value": "a2h/0.2-m1"}],
+      "valid": false,
+      "error": "schema_invalid",
+      "why": "不得把 M1 协议标识混入 v0.1 Intent"
+    },
+    {
+      "id": "intent-expiry-before-issue",
+      "kind": "intent",
+      "base": "job",
+      "patch": [
+        {"op": "replace", "path": "/expires_at", "value": "2026-01-01T00:00:00Z"}
+      ],
+      "valid": false,
+      "error": "invalid_time_range",
+      "why": "expires_at 必须晚于 issued_at"
+    },
+    {
+      "id": "intent-compensation-range",
+      "kind": "intent",
+      "base": "job",
+      "patch": [
+        {"op": "replace", "path": "/facets/compensation/max", "value": 100}
+      ],
+      "valid": false,
+      "error": "invalid_compensation_range",
+      "why": "compensation.max 不得小于 min"
+    },
+    {
+      "id": "intent-timestamp-overflow",
+      "kind": "intent",
+      "base": "job",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/issued_at",
+          "value": "9999-12-31T23:59:59-14:00"
+        }
+      ],
+      "valid": false,
+      "error": "invalid_timestamp",
+      "why": "换算 UTC 溢出时必须报协议错误，不得抛出未捕获异常"
+    },
+    {
+      "id": "intent-timestamp-non-rfc3339",
+      "kind": "intent",
+      "base": "job",
+      "patch": [
+        {"op": "replace", "path": "/issued_at", "value": "20261225T000000Z"}
+      ],
+      "valid": false,
+      "error": "invalid_timestamp",
+      "why": "只接受带时区的 RFC 3339 扩展格式"
+    },
+    {
+      "id": "transcript-happy-valid",
+      "kind": "transcript",
+      "base": "happy",
+      "valid": true,
+      "why": "完整示例会话 15 条消息全部合法"
+    },
+    {
+      "id": "transcript-minimal-valid",
+      "kind": "transcript",
+      "base": "minimal",
+      "valid": true,
+      "why": "最小路径 5 条消息全部合法"
+    },
+    {
+      "id": "message-match-propose-bad-assessment",
+      "kind": "message",
+      "base": "msg_001",
+      "patch": [
+        {"op": "replace", "path": "/payload/basis/0/assessment", "value": "certain"}
+      ],
+      "valid": false,
+      "error": "schema_invalid",
+      "why": "basis.assessment 只允许 strong/partial/uncertain"
+    },
+    {
+      "id": "message-match-respond-accept-with-authorization",
+      "kind": "message",
+      "base": "msg_002",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/payload/authorization",
+          "value": {"mode": "human", "ref": "approval:test"}
+        }
+      ],
+      "valid": false,
+      "error": "schema_invalid",
+      "why": "match.respond 不接受授权字段"
+    },
+    {
+      "id": "message-disclosure-request-empty-fields",
+      "kind": "message",
+      "base": "msg_003",
+      "patch": [{"op": "replace", "path": "/payload/fields", "value": []}],
+      "valid": false,
+      "error": "schema_invalid",
+      "why": "披露请求至少需要一个字段"
+    },
+    {
+      "id": "message-disclosure-respond-grant-missing-grant",
+      "kind": "message",
+      "base": "msg_004",
+      "patch": [{"op": "remove", "path": "/payload/grant"}],
+      "valid": false,
+      "error": "schema_invalid",
+      "why": "decision=grant 时必须携带 grant"
+    },
+    {
+      "id": "message-disclosure-respond-deny-with-grant",
+      "kind": "message",
+      "base": "msg_004",
+      "patch": [
+        {"op": "replace", "path": "/payload/decision", "value": "deny"},
+        {"op": "add", "path": "/payload/reason_code", "value": "too_sensitive"}
+      ],
+      "valid": false,
+      "error": "schema_invalid",
+      "why": "decision=deny 时不得携带 grant"
+    },
+    {
+      "id": "message-disclosure-revoke-valid",
+      "kind": "message",
+      "base": "msg_003",
+      "patch": [
+        {"op": "replace", "path": "/type", "value": "disclosure.revoke"},
+        {
+          "op": "replace",
+          "path": "/payload",
+          "value": {"grant_id": "grant_demo", "reason_code": "consent_withdrawn"}
+        }
+      ],
+      "valid": true,
+      "why": "使用合法 reason_code 的撤回消息结构合法"
+    },
+    {
+      "id": "message-disclosure-revoke-bad-reason",
+      "kind": "message",
+      "base": "msg_003",
+      "patch": [
+        {"op": "replace", "path": "/type", "value": "disclosure.revoke"},
+        {
+          "op": "replace",
+          "path": "/payload",
+          "value": {"grant_id": "grant_demo", "reason_code": "bored"}
+        }
+      ],
+      "valid": false,
+      "error": "schema_invalid",
+      "why": "撤回原因必须来自枚举"
+    },
+    {
+      "id": "message-evidence-share-wildcard-field",
+      "kind": "message",
+      "base": "msg_007",
+      "patch": [
+        {"op": "replace", "path": "/payload/claims/0/field", "value": "skills.*"}
+      ],
+      "valid": false,
+      "error": "schema_invalid",
+      "why": "证据 claim 必须指向具体字段，不能是通配符"
+    },
+    {
+      "id": "message-evidence-share-attestor-required",
+      "kind": "message",
+      "base": "msg_007",
+      "patch": [
+        {"op": "remove", "path": "/payload/claims/1/provenance/attestor"}
+      ],
+      "valid": false,
+      "error": "schema_invalid",
+      "why": "third_party_attested 必须提供 attestor"
+    },
+    {
+      "id": "message-dialogue-extra-property",
+      "kind": "message",
+      "base": "msg_009",
+      "patch": [{"op": "add", "path": "/payload/priority", "value": "urgent"}],
+      "valid": false,
+      "error": "schema_invalid",
+      "why": "payload 不允许未定义属性"
+    },
+    {
+      "id": "message-introduce-propose-policy-not-allowed",
+      "kind": "message",
+      "base": "msg_011",
+      "patch": [
+        {"op": "replace", "path": "/payload/authorization/mode", "value": "policy"}
+      ],
+      "valid": false,
+      "error": "schema_invalid",
+      "why": "介绍提议必须使用 human 授权"
+    },
+    {
+      "id": "message-introduce-respond-accept-missing-authorization",
+      "kind": "message",
+      "base": "msg_012",
+      "patch": [{"op": "remove", "path": "/payload/authorization"}],
+      "valid": false,
+      "error": "schema_invalid",
+      "why": "接受介绍必须同时提供 channels 与 authorization"
+    },
+    {
+      "id": "message-contact-share-bad-email",
+      "kind": "message",
+      "base": "msg_013",
+      "patch": [
+        {"op": "replace", "path": "/payload/channels/email", "value": "not-an-email"}
+      ],
+      "valid": false,
+      "error": "schema_invalid",
+      "why": "邮箱格式不合法"
+    },
+    {
+      "id": "message-session-close-unknown-reason",
+      "kind": "message",
+      "base": "msg_015",
+      "patch": [
+        {"op": "replace", "path": "/payload/reason_code", "value": "bored"}
+      ],
+      "valid": false,
+      "error": "schema_invalid",
+      "why": "关闭原因必须来自枚举"
+    },
+    {
+      "id": "transcript-contact-request-forbidden",
+      "kind": "transcript",
+      "base": "happy",
+      "patch": [
+        {"op": "replace", "path": "/2/payload/fields", "value": ["contact.email"]}
+      ],
+      "valid": false,
+      "error": "contact_requires_introduction",
+      "why": "contact.* 不得进入通用披露请求"
+    },
+    {
+      "id": "transcript-contact-evidence-forbidden",
+      "kind": "transcript",
+      "base": "happy",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/6/payload/claims/0/field",
+          "value": "contact.email"
+        }
+      ],
+      "valid": false,
+      "error": "contact_requires_introduction",
+      "why": "contact.* 不得通过 evidence.share 披露"
+    },
+    {
+      "id": "transcript-grant-exceeds-request",
+      "kind": "transcript",
+      "base": "happy",
+      "patch": [
+        {
+          "op": "add",
+          "path": "/3/payload/grant/fields/-",
+          "value": "contact.*"
+        }
+      ],
+      "valid": false,
+      "error": "grant_exceeds_request",
+      "why": "授权字段不得超出请求范围"
+    },
+    {
+      "id": "transcript-identity-grant-requires-human",
+      "kind": "transcript",
+      "base": "happy",
+      "patch": [
+        {"op": "add", "path": "/2/payload/fields/-", "value": "identity.full_name"},
+        {
+          "op": "add",
+          "path": "/3/payload/grant/fields/-",
+          "value": "identity.full_name"
+        }
+      ],
+      "valid": false,
+      "error": "sensitive_field_requires_human",
+      "why": "identity.* 授权必须是 human"
+    },
+    {
+      "id": "transcript-evidence-outside-grant",
+      "kind": "transcript",
+      "base": "happy",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/6/payload/claims/0/field",
+          "value": "education.degree"
+        }
+      ],
+      "valid": false,
+      "error": "disclosure_outside_grant",
+      "why": "证据字段必须在授权范围内"
+    },
+    {
+      "id": "transcript-proposal-expired",
+      "kind": "transcript",
+      "base": "happy",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/1/sent_at",
+          "value": "2026-12-26T09:00:01Z"
+        }
+      ],
+      "valid": false,
+      "error": "proposal_expired",
+      "why": "过期后不得再接受匹配提议"
+    },
+    {
+      "id": "transcript-causal-time",
+      "kind": "transcript",
+      "base": "happy",
+      "patch": [
+        {"op": "replace", "path": "/1/sent_at", "value": "2001-01-01T00:00:00Z"}
+      ],
+      "valid": false,
+      "error": "causal_time",
+      "why": "回应时间不得早于其原因消息"
+    },
+    {
+      "id": "transcript-timestamp-overflow",
+      "kind": "transcript",
+      "base": "happy",
+      "patch": [
+        {
+          "op": "replace",
+          "path": "/0/sent_at",
+          "value": "0001-01-01T00:00:00+14:00"
+        }
+      ],
+      "valid": false,
+      "error": "invalid_timestamp",
+      "why": "时区换算溢出必须报协议错误"
+    },
+    {
+      "id": "transcript-unknown-session",
+      "kind": "transcript",
+      "base": "happy",
+      "patch": [{"op": "remove", "path": "/0"}],
+      "valid": false,
+      "error": "unknown_session",
+      "why": "缺少匹配提议时后续消息无会话可回放"
+    }
+  ]
+}

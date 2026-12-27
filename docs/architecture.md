@@ -117,6 +117,8 @@ Agent 内部通常需要五个组件，协议只规范它们与外部交互的�
 
 发现层（Registry）是协议外的另一块：它维护可过期、粗粒度、可伪造的 Intent 卡片。协议不信任其中的内容，只把它当作线索。真实部署需要额外的企业/个人身份验证、反垃圾信誉和滥用申诉流程。
 
+仓库提供内存/HTTP loopback 传输模拟器用于验证传输层不改变 Schema 与会话语义，见 [`transport-simulator.md`](transport-simulator.md)；它不是生产传输绑定，也不决定 [roadmap](roadmap.md) 1.1 中待定的首个传输绑定规范。策略检查器与本地审批回执参考模块见 [`policy-and-approval.md`](policy-and-approval.md)。
+
 ## 5. 关键设计取舍
 
 | 取舍 | 选择 | 理由 |

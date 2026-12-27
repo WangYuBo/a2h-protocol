@@ -193,16 +193,22 @@ class _Replay:
 
     def feed(self, message: dict[str, Any]) -> None:
         validate_message(message)
-        sent_at = parse_time(message["sent_at"], "envelope.sent_at")
+        sent_at = parse_time(
+            message["sent_at"], "envelope.sent_at", path="$.sent_at"
+        )
         frm = Party(message["from"]["agent_id"], message["from"]["role"])
         to = Party(message["to"]["agent_id"], message["to"]["role"])
         if frm.agent_id == to.agent_id:
             raise ProtocolError(
-                "invalid_parties", "from.agent_id and to.agent_id must differ"
+                "invalid_parties",
+                "from.agent_id and to.agent_id must differ",
+                path="$.to.agent_id",
             )
         if frm.role == to.role:
             raise ProtocolError(
-                "invalid_parties", "from.role and to.role must differ"
+                "invalid_parties",
+                "from.role and to.role must differ",
+                path="$.to.role",
             )
 
         message_id = message["id"]
@@ -210,7 +216,9 @@ class _Replay:
 
         if message_id in self.retry_ids:
             if self.retry_ids[message_id] != json.dumps(message, sort_keys=True):
-                raise ProtocolError("duplicate_message_id", "retry id reused")
+                raise ProtocolError(
+                    "duplicate_message_id", "retry id reused", path="$.id"
+                )
             self.duplicates += 1
             return
         if message_id in self.message_by_id:
@@ -220,6 +228,7 @@ class _Replay:
             raise ProtocolError(
                 "duplicate_message_id",
                 f"message id {message_id!r} was reused with different content",
+                path="$.id",
             )
 
         idempotency_scope = (frm.agent_id, message["idempotency_key"])
@@ -234,6 +243,7 @@ class _Replay:
                 "idempotency_conflict",
                 f"idempotency key {message['idempotency_key']!r} was already used "
                 f"for message {previous_id!r} with different content",
+                path="$.idempotency_key",
             )
 
         if message_type == "match.propose":
@@ -244,16 +254,19 @@ class _Replay:
                 raise ProtocolError(
                     "unknown_session",
                     f"session {message['session_id']!r} has not been opened",
+                    path="$.session_id",
                 )
             if session.state == "closed":
                 raise ProtocolError(
                     "session_closed",
                     f"session {session.session_id!r} is closed",
+                    path="$.session_id",
                 )
             if {frm, to} != {session.proposer, session.responder}:
                 raise ProtocolError(
                     "session_party_mismatch",
                     "from/to parties do not match the session's two agents and roles",
+                    path="$.from",
                 )
             reply_to = message.get("reply_to")
             if reply_to is not None:
@@ -263,6 +276,7 @@ class _Replay:
                         "invalid_reply_to",
                         f"reply_to {reply_to!r} does not reference an earlier message "
                         "in this session",
+                        path="$.reply_to",
                     )
             # Check dependencies, not the timestamps of unrelated messages.
             dependencies = [session.proposal_message_id]
@@ -271,7 +285,11 @@ class _Replay:
             if session.accept_message_id:
                 dependencies.append(session.accept_message_id)
             if any(sent_at < parse_time(self.message_by_id[k]["sent_at"]) for k in dependencies):
-                raise ProtocolError("causal_time", "timestamp predates its cause")
+                raise ProtocolError(
+                    "causal_time",
+                    "timestamp predates its cause",
+                    path="$.sent_at",
+                )
             handler = getattr(self, "_on_" + message_type.replace(".", "_"))
             handler(message, session, frm, to, sent_at)
 
@@ -311,23 +329,28 @@ class _Replay:
         reply_to = message.get("reply_to")
         if reply_to is None:
             raise ProtocolError(
-                "missing_reply_to", f"{message['type']} requires reply_to"
+                "missing_reply_to",
+                f"{message['type']} requires reply_to",
+                path="$.reply_to",
             )
         target = self.message_by_id.get(reply_to)
         if target is None or target["session_id"] != session.session_id:
             raise ProtocolError(
                 "invalid_reply_to",
                 f"reply_to {reply_to!r} is not part of this session",
+                path="$.reply_to",
             )
         if target["type"] != expected_type:
             raise ProtocolError(
                 "invalid_reply_to",
                 f"{message['type']} must reply to a {expected_type} message",
+                path="$.reply_to",
             )
         if expected_id is not None and reply_to != expected_id:
             raise ProtocolError(
                 "invalid_reply_to",
                 f"{message['type']} must reply to message {expected_id!r}",
+                path="$.reply_to",
             )
         return target
 
@@ -343,11 +366,15 @@ class _Replay:
         session_id = message["session_id"]
         if session_id in self.sessions:
             raise ProtocolError(
-                "duplicate_session", f"session {session_id!r} already exists"
+                "duplicate_session",
+                f"session {session_id!r} already exists",
+                path="$.session_id",
             )
         if message.get("reply_to") is not None:
             raise ProtocolError(
-                "unexpected_reply_to", "match.propose must not set reply_to"
+                "unexpected_reply_to",
+                "match.propose must not set reply_to",
+                path="$.reply_to",
             )
         payload = message["payload"]
 
@@ -356,19 +383,26 @@ class _Replay:
             raise ProtocolError(
                 "intent_kind_mismatch",
                 f"proposer intent must be of kind {expected_proposer_kind!r}",
+                path="$.payload.proposer_intent.kind",
             )
         expected_counterparty_kind = ROLE_INTENT_KIND[to.role]
         if payload["counterparty_intent"]["kind"] != expected_counterparty_kind:
             raise ProtocolError(
                 "intent_kind_mismatch",
                 f"counterparty intent must be of kind {expected_counterparty_kind!r}",
+                path="$.payload.counterparty_intent.kind",
             )
 
-        expires_at = parse_time(payload["expires_at"], "match.propose.expires_at")
+        expires_at = parse_time(
+            payload["expires_at"],
+            "match.propose.expires_at",
+            path="$.payload.expires_at",
+        )
         if expires_at <= sent_at:
             raise ProtocolError(
                 "invalid_time_range",
                 "match.propose expires_at must be after the envelope sent_at",
+                path="$.payload.expires_at",
             )
 
         self.sessions[session_id] = Session(
@@ -395,10 +429,13 @@ class _Replay:
             raise ProtocolError(
                 "not_responder",
                 "only the counterparty of match.propose may send match.respond",
+                path="$.from",
             )
         if sent_at > session.proposal_expires_at:
             raise ProtocolError(
-                "proposal_expired", "match.propose expired before this response"
+                "proposal_expired",
+                "match.propose expired before this response",
+                path="$.sent_at",
             )
 
         if message["payload"]["decision"] == "accept":
@@ -422,22 +459,28 @@ class _Replay:
         request_id = payload["request_id"]
         if request_id in session.requests:
             raise ProtocolError(
-                "duplicate_request_id", f"request id {request_id!r} already exists"
+                "duplicate_request_id",
+                f"request id {request_id!r} already exists",
+                path="$.payload.request_id",
             )
-        for requested_field in payload["fields"]:
+        for field_index, requested_field in enumerate(payload["fields"]):
             if _in_namespace(requested_field, CONTACT_NAMESPACE):
                 raise ProtocolError(
                     "contact_requires_introduction",
                     f"field {requested_field!r} may only be exchanged through "
                     "introduce.* followed by contact.share",
+                    path=f"$.payload.fields[{field_index}]",
                 )
         expires_at = parse_time(
-            payload["expires_at"], "disclosure.request.expires_at"
+            payload["expires_at"],
+            "disclosure.request.expires_at",
+            path="$.payload.expires_at",
         )
         if expires_at <= sent_at:
             raise ProtocolError(
                 "invalid_time_range",
                 "disclosure.request expires_at must be after the envelope sent_at",
+                path="$.payload.expires_at",
             )
         session.requests[request_id] = DisclosureRequest(
             request_id=request_id,
@@ -464,17 +507,21 @@ class _Replay:
         request = session.requests.get(request_id)
         if request is None:
             raise ProtocolError(
-                "unknown_request", f"disclosure request {request_id!r} does not exist"
+                "unknown_request",
+                f"disclosure request {request_id!r} does not exist",
+                path="$.payload.request_id",
             )
         if request.answered:
             raise ProtocolError(
                 "request_already_answered",
                 f"disclosure request {request_id!r} was already answered",
+                path="$.payload.request_id",
             )
         if frm.agent_id != request.responder.agent_id:
             raise ProtocolError(
                 "not_request_recipient",
                 "only the recipient of a disclosure request may answer it",
+                path="$.from",
             )
         target = self._require_reply_to(
             message, session, "disclosure.request", request.message_id
@@ -483,11 +530,13 @@ class _Replay:
             raise ProtocolError(
                 "request_reply_mismatch",
                 "reply_to points to a different disclosure request",
+                path="$.payload.request_id",
             )
         if sent_at > request.expires_at:
             raise ProtocolError(
                 "disclosure_request_expired",
                 f"disclosure request {request_id!r} expired before this response",
+                path="$.sent_at",
             )
 
         if payload["decision"] == "grant":
@@ -496,8 +545,9 @@ class _Replay:
                 raise ProtocolError(
                     "grant_purpose_mismatch",
                     "grant purpose must equal the request purpose",
+                    path="$.payload.grant.purpose",
                 )
-            for granted_field in grant_payload["fields"]:
+            for field_index, granted_field in enumerate(grant_payload["fields"]):
                 if not any(
                     _request_covers(requested_field, granted_field)
                     for requested_field in request.fields
@@ -506,14 +556,16 @@ class _Replay:
                         "grant_exceeds_request",
                         f"granted field {granted_field!r} is not covered by request "
                         f"{request_id!r}",
+                        path=f"$.payload.grant.fields[{field_index}]",
                     )
             authorization = grant_payload["authorization"]
-            for granted_field in grant_payload["fields"]:
+            for field_index, granted_field in enumerate(grant_payload["fields"]):
                 if _in_namespace(granted_field, CONTACT_NAMESPACE):
                     raise ProtocolError(
                         "contact_requires_introduction",
                         f"field {granted_field!r} may only be exchanged through "
                         "introduce.* followed by contact.share",
+                        path=f"$.payload.grant.fields[{field_index}]",
                     )
                 if authorization["mode"] != "human" and any(
                     _in_namespace(granted_field, namespace)
@@ -523,24 +575,31 @@ class _Replay:
                         "sensitive_field_requires_human",
                         f"granted field {granted_field!r} requires "
                         "authorization.mode='human'",
+                        path=f"$.payload.grant.fields[{field_index}]",
                     )
             grant_expires_at = parse_time(
-                grant_payload["expires_at"], "disclosure.respond.grant.expires_at"
+                grant_payload["expires_at"],
+                "disclosure.respond.grant.expires_at",
+                path="$.payload.grant.expires_at",
             )
             if grant_expires_at <= sent_at:
                 raise ProtocolError(
                     "invalid_time_range",
                     "grant expires_at must be after the envelope sent_at",
+                    path="$.payload.grant.expires_at",
                 )
             if grant_expires_at > request.expires_at:
                 raise ProtocolError(
                     "grant_exceeds_request",
                     "grant expires_at must not be later than the request expires_at",
+                    path="$.payload.grant.expires_at",
                 )
             grant_id = grant_payload["grant_id"]
             if grant_id in session.grants:
                 raise ProtocolError(
-                    "duplicate_grant_id", f"grant id {grant_id!r} already exists"
+                    "duplicate_grant_id",
+                    f"grant id {grant_id!r} already exists",
+                    path="$.payload.grant.grant_id",
                 )
             session.grants[grant_id] = Grant(
                 grant_id=grant_id,
@@ -570,19 +629,28 @@ class _Replay:
         grant = session.grants.get(grant_id)
         if grant is None:
             raise ProtocolError(
-                "unknown_grant", f"disclosure grant {grant_id!r} does not exist"
+                "unknown_grant",
+                f"disclosure grant {grant_id!r} does not exist",
+                path="$.payload.grant_id",
             )
         if grant.grantor.agent_id != frm.agent_id:
             raise ProtocolError(
-                "not_grantor", "only the grantor may revoke a disclosure grant"
+                "not_grantor",
+                "only the grantor may revoke a disclosure grant",
+                path="$.from",
             )
         if grant.revoked_at is not None:
             raise ProtocolError(
                 "grant_already_revoked",
                 f"disclosure grant {grant_id!r} was already revoked",
+                path="$.payload.grant_id",
             )
         if sent_at < grant.granted_at:
-            raise ProtocolError("causal_time", "revocation predates grant")
+            raise ProtocolError(
+                "causal_time",
+                "revocation predates grant",
+                path="$.sent_at",
+            )
         grant.revoked_at = sent_at
         grant.revoke_message_id = message["id"]
 
@@ -596,23 +664,28 @@ class _Replay:
     ) -> None:
         self._require_active(session, "evidence.share")
         new_claim_ids: list[str] = []
-        for claim in message["payload"]["claims"]:
+        for claim_index, claim in enumerate(message["payload"]["claims"]):
+            claim_path = f"$.payload.claims[{claim_index}]"
             claim_id = claim["claim_id"]
             if claim_id in session.claim_ids or claim_id in new_claim_ids:
                 raise ProtocolError(
-                    "duplicate_claim_id", f"claim id {claim_id!r} already exists"
+                    "duplicate_claim_id",
+                    f"claim id {claim_id!r} already exists",
+                    path=f"{claim_path}.claim_id",
                 )
             if _in_namespace(claim["field"], CONTACT_NAMESPACE):
                 raise ProtocolError(
                     "contact_requires_introduction",
                     f"claim field {claim['field']!r} may only be exchanged through "
                     "introduce.* followed by contact.share",
+                    path=f"{claim_path}.field",
                 )
             grant = session.grants.get(claim["grant_ref"])
             if grant is None:
                 raise ProtocolError(
                     "unknown_grant",
                     f"disclosure grant {claim['grant_ref']!r} does not exist",
+                    path=f"{claim_path}.grant_ref",
                 )
             if (
                 grant.grantor.agent_id != frm.agent_id
@@ -621,18 +694,25 @@ class _Replay:
                 raise ProtocolError(
                     "grant_party_mismatch",
                     "evidence may only be shared by a grant's grantor with its grantee",
+                    path=f"{claim_path}.grant_ref",
                 )
             if grant.revoked_at is not None:
                 raise ProtocolError(
                     "grant_revoked",
                     f"disclosure grant {grant.grant_id!r} has been revoked",
+                    path=f"{claim_path}.grant_ref",
                 )
             if sent_at < grant.granted_at:
-                raise ProtocolError("causal_time", "claim predates grant")
+                raise ProtocolError(
+                    "causal_time",
+                    "claim predates grant",
+                    path="$.sent_at",
+                )
             if sent_at > grant.expires_at:
                 raise ProtocolError(
                     "grant_expired",
                     f"disclosure grant {grant.grant_id!r} has expired",
+                    path=f"{claim_path}.grant_ref",
                 )
             if not any(
                 _field_covers(granted_field, claim["field"])
@@ -642,6 +722,7 @@ class _Replay:
                     "disclosure_outside_grant",
                     f"claim field {claim['field']!r} is not covered by grant "
                     f"{grant.grant_id!r}",
+                    path=f"{claim_path}.field",
                 )
             new_claim_ids.append(claim_id)
         session.claim_ids.update(new_claim_ids)
@@ -660,6 +741,7 @@ class _Replay:
             raise ProtocolError(
                 "duplicate_dialogue_id",
                 f"dialogue message id {dialogue_id!r} already exists",
+                path="$.payload.message_id",
             )
         session.dialogue_ids.add(dialogue_id)
 
@@ -678,15 +760,19 @@ class _Replay:
                 raise ProtocolError(
                     "introduction_pending",
                     "an introduction proposal is already awaiting a response",
+                    path="$.payload",
                 )
         payload = message["payload"]
         expires_at = parse_time(
-            payload["expires_at"], "introduce.propose.expires_at"
+            payload["expires_at"],
+            "introduce.propose.expires_at",
+            path="$.payload.expires_at",
         )
         if expires_at <= sent_at:
             raise ProtocolError(
                 "invalid_time_range",
                 "introduce.propose expires_at must be after the envelope sent_at",
+                path="$.payload.expires_at",
             )
         session.introduction = Introduction(
             proposal_message_id=message["id"],
@@ -709,6 +795,7 @@ class _Replay:
             raise ProtocolError(
                 "no_pending_introduction",
                 "there is no pending introduction proposal to answer",
+                path="$.reply_to",
             )
         self._require_reply_to(
             message,
@@ -720,11 +807,13 @@ class _Replay:
             raise ProtocolError(
                 "not_introduction_responder",
                 "the proposer of an introduction cannot answer it",
+                path="$.from",
             )
         if sent_at > introduction.expires_at:
             raise ProtocolError(
                 "introduction_expired",
                 "the introduction proposal expired before this response",
+                path="$.sent_at",
             )
 
         payload = message["payload"]
@@ -734,6 +823,7 @@ class _Replay:
                 raise ProtocolError(
                     "channel_not_proposed",
                     "accepted channels must be a subset of the proposed channels",
+                    path="$.payload.channels",
                 )
             introduction.status = "accepted"
             introduction.accepted_channels = channels
@@ -757,6 +847,7 @@ class _Replay:
             raise ProtocolError(
                 "missing_introduction",
                 "contact.share requires an accepted introduction",
+                path="$.reply_to",
             )
         self._require_reply_to(
             message, session, "introduce.respond", introduction.accept_message_id
@@ -765,6 +856,7 @@ class _Replay:
             raise ProtocolError(
                 "contact_already_shared",
                 "each party may share contact details only once per session",
+                path="$.from",
             )
         channels = message["payload"]["channels"]
         if set(channels) != set(session.accepted_channels):
@@ -772,6 +864,7 @@ class _Replay:
                 "contact_channel_mismatch",
                 "contact.share must provide exactly the accepted channels: "
                 + ", ".join(session.accepted_channels),
+                path="$.payload.channels",
             )
         session.contacts_shared.add(frm.agent_id)
 
@@ -795,10 +888,21 @@ def validate_transcript(messages: Iterable[dict[str, Any]]) -> TranscriptResult:
     retries carrying the same sender-scoped idempotency key are ignored.
     """
     replay = _Replay()
-    for index, message in enumerate(messages):
-        if not isinstance(message, dict):
-            raise ProtocolError(
-                "invalid_message", f"message #{index + 1} must be a JSON object"
-            )
-        replay.feed(message)
+    for message_index, message in enumerate(messages, 1):
+        try:
+            if not isinstance(message, dict):
+                raise ProtocolError(
+                    "invalid_message",
+                    f"message #{message_index} must be a JSON object",
+                    path="$",
+                )
+            replay.feed(message)
+        except ProtocolError as exc:
+            if exc.message_index is None:
+                exc.message_index = message_index
+            if exc.message_id is None and isinstance(message, dict):
+                message_id = message.get("id")
+                if isinstance(message_id, str):
+                    exc.message_id = message_id
+            raise
     return replay.result()

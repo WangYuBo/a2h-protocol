@@ -72,14 +72,16 @@ v0.1 止于相互介绍；以下动作进入高承诺区，需要独立设计、
 - 治理：协议版本提案、兼容性政策、参考实现与测试套件认证。
 - 国际化合规：地区劳动法、数据保护、自动化决策告知与审计接口。
 
-## 4. 本仓库下一步的工程任务
+## 4. 本仓库工程任务（已完成）
 
-- 增加 JSON Schema 测试向量与模糊测试（随机删改字段验证校验器健壮性）。
-- 多会话 transcript、拒绝/撤回/过期完整示例文件（`minimal-path` 已覆盖最小路径，其余待补）。
-- 校验器输出稳定的机器可读错误对象（路径、错误码、关联消息 ID）。
-- 传输绑定的模拟器（内存/HTTP），保持 Schema 与会话语义不变。
-- 审批回执与策略检查器参考模块。
-- 英文版规范，方便外部评审。
+以下工程任务已经完成：
+
+- JSON Schema 测试向量（[`conformance/v01/vectors.json`](../conformance/v01/vectors.json)）与确定性模糊测试（[`tests/test_fuzz.py`](../tests/test_fuzz.py)），并修复模糊测试发现的时区换算溢出崩溃。
+- 多会话 transcript、拒绝/撤回/过期完整示例文件（[`examples/`](../examples/README.md)；`minimal-path` 已覆盖最小路径）。
+- 校验器稳定的机器可读错误对象（路径、错误码、关联消息 ID）；`a2h validate --json` 失败时输出稳定 JSON 错误对象。
+- 传输绑定模拟器（内存/HTTP）：[`src/a2h/transport.py`](../src/a2h/transport.py)，说明见 [`docs/transport-simulator.md`](transport-simulator.md)。
+- 审批回执与策略检查器参考模块：[`src/a2h/policy.py`](../src/a2h/policy.py)、[`src/a2h/approval.py`](../src/a2h/approval.py)，说明见 [`docs/policy-and-approval.md`](policy-and-approval.md)。
+- 英文版规范：[`docs/protocol.en.md`](protocol.en.md)，方便外部评审。
 
 ## 5. 需要项目所有者拍板的问题
 

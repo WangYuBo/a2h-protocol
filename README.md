@@ -91,22 +91,36 @@ uv run --offline python -m unittest discover -s tests -v
 
 | 路径 | 内容 |
 |---|---|
-| [`docs/protocol.md`](docs/protocol.md) | v0.1 规范正文：对象、消息、状态机、授权、安全要求。 |
+| [`docs/protocol.md`](docs/protocol.md) | v0.1 规范正文：对象、消息、状态机、授权、安全要求。英文参考译本见 [`docs/protocol.en.md`](docs/protocol.en.md)。 |
 | [`docs/architecture.md`](docs/architecture.md) | 架构、部署形态（直连/中继/便携）与一次完整会话的时序。 |
 | [`docs/meta-review.md`](docs/meta-review.md) | 用「元反空」重审后的定位纠偏、漏洞修复与边界。 |
 | [`docs/threat-model.md`](docs/threat-model.md) | 威胁模型：哪些问题 v0.1 已处理，哪些只是路线图。 |
-| [`docs/roadmap.md`](docs/roadmap.md) | 下一版要回答的开放问题（承诺层、可信时间戳等）。 |
+| [`docs/roadmap.md`](docs/roadmap.md) | 完整路线图：已完成项、下一步工程任务与待拍板的开放问题。 |
+| [`docs/policy-and-approval.md`](docs/policy-and-approval.md) | 发送前披露策略检查器与本地审批回执参考模块的 API 与边界。 |
+| [`docs/transport-simulator.md`](docs/transport-simulator.md) | 内存/HTTP 传输绑定模拟器的 API、语义与边界（不是生产传输绑定）。 |
 | [`docs/research/2026-12-agent-protocols.md`](docs/research/2026-12-agent-protocols.md) | 2026-12 Agent 间协议调研：A2A/MCP/AP2/UCP 等选型与对 A2H 的建议（含工作流原始产物）。 |
 | [`schemas/`](schemas/) | JSON Schema 2020-12：`envelope`、`intent` 与 11 种 payload。 |
-| [`src/a2h/`](src/a2h/) | 参考实现：Schema 校验、会话回放校验器、CLI 与示例生成。 |
-| [`examples/`](examples/) | 虚构的意图卡、15 条消息的完整会话，以及 5 条消息的最小路径。 |
-| [`tests/`](tests/) | 针对结构、状态机、敏感字段、授权边界和撤回/过期的单元测试。 |
+| [`src/a2h/`](src/a2h/) | 参考实现：Schema 校验、会话回放校验器、CLI、示例生成、策略检查器、审批回执与传输模拟器。 |
+| [`examples/`](examples/) | 虚构的意图卡，以及完整、最小、匹配拒绝、披露拒绝、撤回、过期与多会话示例。 |
+| [`conformance/`](conformance/) | M1 的跨实现保留用例，以及 v0.1 的机器可读结构与语义测试向量（[`v01/vectors.json`](conformance/v01/vectors.json)）。 |
+| [`tests/`](tests/) | 单元测试、测试向量回放、确定性模糊测试，以及策略、审批与传输测试。 |
 
 ## v0.1 边界
 
 **已定义**：意图卡；11 种消息（匹配提议/应答、披露请求/授权/拒绝/撤回、证据共享、对话、介绍提议/应答、联系方式共享、关闭会话）；四态会话机（`proposed → negotiating → introduced → closed`）；字段选择器与授权范围；`contact.*` 禁止通用披露、`identity.*`/`compensation.*` 必须人工授权；参考校验器。v0.1 是**承诺前**协议，完成态可以停在 `closed`，也可以停在 `introduced` 交给线下或后续承诺层。
 
 **未定义**：面试、评估、Offer 等**承诺层**动作（后续独立设计）；Agent 发现与注册中心、传输层与端到端加密、签名与身份认证、人工审批的界面与凭据验证、匹配排序算法、多级代理（猎头/外包）、争议处理与合规流程。这些是有意留给后续版本或传输绑定解决的问题，见 [`docs/roadmap.md`](docs/roadmap.md)。
+
+## 路线图
+
+完整路线图与开放问题见 [`docs/roadmap.md`](docs/roadmap.md)。
+
+- **已完成（M1）**：双方直连的离线工作条件核对，见 [M1 操作指南](docs/m1.md)。
+- **已完成（v0.1 工程）**：JSON Schema 测试向量与确定性模糊测试；多场景完整示例（匹配拒绝、披露拒绝、撤回、过期、多会话）；机器可读错误对象；传输绑定模拟器；发送前策略检查器与审批回执参考模块；英文版规范（[`docs/protocol.en.md`](docs/protocol.en.md)）。
+- **v0.2 优先**：可验证授权与受控披露——`authorization.ref` 可验证回执、传输绑定与消息完整性、身份与密钥目录、发送前披露控制；面试、评估与 Offer 后移。
+- **后续研究议题**：面试/评估/Offer 承诺层、删除与撤回证明、多主体委托链、匹配公平性与元数据保护。
+
+以下事项尚待项目所有者拍板：首个传输绑定与实现语言、是否优先对齐现有 Agent 协议生态、目标部署法域与合规基线、参考实现的发展边界。
 
 ## 什么时候不该用 A2H
 

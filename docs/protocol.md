@@ -7,6 +7,7 @@
 - **版本边界**：v0.1 是**承诺前（pre-commitment）协调协议**，止于相互介绍与联系方式交换；面试、评估、Offer 等承诺层动作不在本版范围内。
 - **规范性用词**：MUST / MUST NOT / SHOULD / SHOULD NOT / MAY 按其通常含义解释。
 - **配套产物**：`schemas/` 是线格式（wire format）的机器可读定义；`src/a2h/` 是参考校验器。若本文与 Schema 冲突，以 Schema 为准并修正本文。
+- **英文参考译本**：[`protocol.en.md`](protocol.en.md)（歧义时以中文原文与 `schemas/` 为准）。
 
 ## 1. 范围
 
@@ -326,6 +327,22 @@ Intent 是发现层交换的粗粒度公开卡片，**不是会话消息**，sch
 - 收到 Schema 非法、状态不允许、引用错误、过期、越权字段、越权撤销或重复冲突的消息时，接收方 MUST 拒绝该消息并可记录错误；SHOULD 通过传输层返回错误，必要时发送 `session.close`。v0.1 不定义独立错误消息类型。
 - 对无法识别的协议版本、消息类型或 payload 字段，接收方 MUST 拒绝；对无法识别的 `extensions` 键，MUST 忽略。
 - 参考校验器（`a2h validate`）检查 Schema 与会话语义，不核对 Intent 是否真实存在于发现层或仍有效，不执行网络、签名、真实时间、人工审批真实性、数据删除、元数据保护或匹配公平性检查。通过校验 ≠ 安全合规部署。
+- 参考 CLI（`a2h validate`）的退出码约定：校验通过为 `0`；协议或 Schema 校验失败为 `1`；文件无法读取或命令行使用错误为 `2`。未使用 `--json` 时，校验失败向 stderr 输出 `INVALID [code]: detail`；使用 `--json` 时，成功向 stdout 输出原有摘要（`ok: true`），失败向 stdout 输出如下机器可读错误对象，且 stderr 为空：
+
+  ```json
+  {
+    "ok": false,
+    "error": {
+      "code": "schema_invalid",
+      "message": "...",
+      "path": "$.payload.fields[0]",
+      "message_id": "msg_003",
+      "message_index": 3
+    }
+  }
+  ```
+
+- 上述错误对象中，`code` 与 `message` 始终存在；`path`（JSON 路径，Schema 错误遵循 JSON 路径且 payload 错误带 `$.payload` 前缀）、`message_id`（出错消息的 `id`）与 `message_index`（出错消息在 transcript 中从 1 开始的序号）仅在可确定时出现，其余字段省略。JSON 解析失败同样按上述规则输出 `invalid_json` 错误对象。该输出是参考 CLI 的机器可读约定，不改变本规范的线格式、错误码或校验语义。
 
 ## 12. 版本与扩展
 

@@ -157,5 +157,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return int(args.func(args))
     except ProtocolError as exc:
-        print(f"INVALID [{exc.code}]: {exc.detail}", file=sys.stderr)
+        if getattr(args, "as_json", False):
+            print(json.dumps(exc.to_dict(), ensure_ascii=False, indent=2))
+        else:
+            print(f"INVALID [{exc.code}]: {exc.detail}", file=sys.stderr)
         return 1
