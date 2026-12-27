@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "session.close payload",
+  "type": "object",
+  "required": ["reason_code"],
+  "properties": {
+    "reason_code": {
+      "enum": [
+        "hired",
+        "not_selected",
+        "candidate_withdrew",
+        "role_closed",
+        "mismatch",
+        "expired",
+        "consent_withdrawn",
+        "other"
+      ]
+    },
+    "message": {
+      "type": "string",
+      "maxLength": 1000
+    }
+  },
+  "additionalProperties": false
+}

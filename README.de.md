@@ -18,9 +18,15 @@ npm run recruiter -- --help
 
 Zwei unabhängige TypeScript-Endpunkte gleichen zunächst die Präsenzanforderungen ab; danach gibt die Recruiter-Seite zuerst ein Angebot ab. Die Kandidatenseite prüft lokal, ob das Budget passt, und entscheidet selbst, ob sie ihre Gehaltsvorstellung offenlegt. Die Demo verwendet fiktive Daten und simulierte Genehmigungen. Die separate Genehmigungs-CLI erfordert eine interaktive Bestätigung. Python bietet zusätzlich eine schreibgeschützte Signaturprüfung.
 
-M1 verwendet das separate experimentelle Format `a2h/0.2-m1`, das den beidseitigen Gehaltsabgleich abdeckt, und ist kein vollständiges v0.2-Release. Die Dateien sind signiert, aber nicht verschlüsselt und **nur für fiktive Daten vorgesehen**. Der folgende Abschnitt beschreibt das ursprüngliche v0.1.
+M1 verwendet das separate experimentelle Format `a2h/0.2-m1`, das den beidseitigen Gehaltsabgleich abdeckt. Der vollständige **`a2h/0.2`**-Entwurf ([Spezifikation](docs/protocol-v0.2.md), [signierte Beispiele](examples/v02/README.md)) ergänzt die Pre-Commitment-Semantik von v0.1 um ein signiertes Transcript, eine feste Vertrauensliste und verifizierbare Autorisierungsbelege:
 
-**Status: experimenteller v0.1-Entwurf · Pre-Commitment-Koordinationsprotokoll.** v0.1 endet bei der „gegenseitigen Vorstellung“; Aktionen mit hoher Verbindlichkeit wie Interviews, Assessments und Offers bleiben der späteren Commitment-Ebene vorbehalten. Das Repository enthält derzeit die Protokollspezifikation, JSON-Schemas, einen Referenzvalidator sowie vollständige und minimale Beispielsitzungen; Transportbindungen, Identitätssignaturen und Matching-Algorithmen sind noch nicht definiert. Der Code wird auf [GitHub](https://github.com/WangYuBo/a2h-protocol) gehostet. Ergebnisse und Änderungen der erneuten Prüfung nach der Methode „Meta – Gegenprobe – Systemwechsel“ stehen in [`docs/meta-review.md`](docs/meta-review.md).
+```sh
+uv run --offline a2h verify-v02 examples/v02/happy-path.jsonl --trust examples/v02/trust.json
+```
+
+Die folgenden Abschnitte beschreiben die grundlegende v0.1-Semantik.
+
+**Status: experimenteller v0.2-Entwurf (`a2h/0.2`) parallel zur grundlegenden v0.1-Spezifikation.** v0.2 ergänzt die Pre-Commitment-Gesprächssemantik von v0.1 um Ed25519-Nachrichtensignaturen, eine `prev`-Hashkette, eine feste Vertrauensliste, verifizierbare Autorisierungsbelege mit `policy`/`human`-Schlüsseltrennung und Replay-Erkennung; es endet weiterhin bei der „gegenseitigen Vorstellung“, und Aktionen mit hoher Verbindlichkeit wie Interviews, Assessments und Offers bleiben der späteren Commitment-Ebene vorbehalten. Der Code wird auf [GitHub](https://github.com/WangYuBo/a2h-protocol) gehostet. Ergebnisse und Änderungen der erneuten Prüfung nach der Methode „Meta – Gegenprobe – Systemwechsel“ stehen in [`docs/meta-review.md`](docs/meta-review.md).
 
 ## Warum dieses Protokoll nötig ist
 
@@ -84,6 +90,7 @@ uv sync
 uv run a2h demo
 uv run a2h validate examples/happy-path.jsonl
 uv run a2h validate examples/minimal-path.jsonl
+uv run --offline a2h verify-v02 examples/v02/happy-path.jsonl --trust examples/v02/trust.json
 uv run --offline python -m unittest discover -s tests -v
 ```
 
@@ -99,6 +106,7 @@ uv run --offline python -m unittest discover -s tests -v
 |---|---|
 | [`AGENTS.de.md`](AGENTS.de.md) | Allgemeiner Agent-Einstieg: Installation, Pflichtlektüre, Baseline-Prüfung, Änderungsregeln und kopierbare Prompt-Vorlagen. Englische, französische, deutsche und japanische Versionen siehe Sprachumschalter am Dokumentanfang. |
 | [`docs/protocol.md`](docs/protocol.md) | v0.1-Spezifikation: Objekte, Nachrichten, Zustandsautomat, Autorisierung, Sicherheitsanforderungen. Englische Referenzübersetzung: [`docs/protocol.en.md`](docs/protocol.en.md). |
+| [`docs/protocol-v0.2.md`](docs/protocol-v0.2.md) | v0.2-Entwurf: signiertes Transcript, feste Vertrauensliste, verifizierbare Autorisierungsbelege, Fehlercodes und Grenzen. |
 | [`docs/architecture.md`](docs/architecture.md) | Architektur, Bereitstellungsformen (Direktverbindung/Relay/portabel) und Ablauf einer vollständigen Sitzung. |
 | [`docs/meta-review.md`](docs/meta-review.md) | Positionskorrekturen, Lückenbehebungen und Grenzen aus der erneuten Prüfung nach „Meta – Gegenprobe – Systemwechsel“. |
 | [`docs/threat-model.md`](docs/threat-model.md) | Bedrohungsmodell: Welche Probleme v0.1 bereits abdeckt und welche nur auf der Roadmap stehen. |
@@ -106,9 +114,9 @@ uv run --offline python -m unittest discover -s tests -v
 | [`docs/policy-and-approval.md`](docs/policy-and-approval.md) | API und Grenzen des Prüfers für Offenlegungsrichtlinien vor dem Versand sowie des Referenzmoduls für lokale Genehmigungsbelege. |
 | [`docs/transport-simulator.md`](docs/transport-simulator.md) | API, Semantik und Grenzen des Simulators für In-Memory-/HTTP-Transportbindungen (keine Produktions-Transportbindung). |
 | [`docs/research/2026-12-agent-protocols.md`](docs/research/2026-12-agent-protocols.md) | Untersuchung zu Agent-zu-Agent-Protokollen vom Dezember 2026: Auswahl und Vergleich von A2A/MCP/AP2/UCP sowie Empfehlungen für A2H (einschließlich der ursprünglichen Workflow-Artefakte). |
-| [`schemas/`](schemas/) | JSON Schema 2020-12: `envelope`, `intent` und 11 Payloads. |
-| [`src/a2h/`](src/a2h/) | Referenzimplementierung: Schema-Validierung, Validator für Sitzungs-Replays, CLI, Beispielgenerierung, Richtlinienprüfer, Genehmigungsbelege und Transport-Simulator. |
-| [`examples/`](examples/) | Fiktive Intent-Karten sowie Beispiele für den vollständigen Pfad, den Minimalpfad, Matching-Ablehnung, Offenlegungsablehnung, Widerruf, Ablauf und mehrere Sitzungen. |
+| [`schemas/`](schemas/) | JSON Schema 2020-12: `envelope`, `intent` und 11 Payloads für v0.1; signierte Zeilen, Vertrauenslisten, Belege und v0.2-Payloads unter `v0.2/`. |
+| [`src/a2h/`](src/a2h/) | Referenzimplementierung: Schema-Validierung, Validator für Sitzungs-Replays, CLI, Beispielgenerierung, Richtlinienprüfer, Genehmigungsbelege, Transport-Simulator und v0.2-Signatur-/Belegprüfung (`v02.py`). |
+| [`examples/`](examples/) | Fiktive Intent-Karten, v0.1-Transcripts für mehrere Szenarien und signierte Beispiele [`examples/v02/`](examples/v02/README.md). |
 | [`conformance/`](conformance/) | Implementierungsübergreifende Holdout-Testfälle für M1 sowie maschinenlesbare Struktur- und Semantik-Testvektoren für v0.1 ([`v01/vectors.json`](conformance/v01/vectors.json)). |
 | [`tests/`](tests/) | Unit-Tests, Testvektor-Replays, deterministisches Fuzzing sowie Tests für Richtlinien, Genehmigungen und Transport. |
 
@@ -124,7 +132,8 @@ Die vollständige Roadmap und offene Fragen stehen in [`docs/roadmap.md`](docs/r
 
 - **Abgeschlossen (M1)**: Offline-Abgleich der Arbeitsbedingungen über eine Direktverbindung zwischen beiden Seiten; siehe [M1-Anleitung](docs/m1.md).
 - **Abgeschlossen (v0.1-Engineering)**: JSON-Schema-Testvektoren und deterministisches Fuzzing; vollständige Beispiele für mehrere Szenarien (Matching-Ablehnung, Offenlegungsablehnung, Widerruf, Ablauf, mehrere Sitzungen); maschinenlesbare Fehlerobjekte; Transportbindungs-Simulator; Richtlinienprüfer vor dem Versand und Referenzmodul für Genehmigungsbelege; englischsprachige Spezifikation ([`docs/protocol.en.md`](docs/protocol.en.md)).
-- **Priorität für v0.2**: verifizierbare Autorisierungen und kontrollierte Offenlegung – verifizierbare Belege für `authorization.ref`, Transportbindungen und Nachrichtenintegrität, Identitäts- und Schlüsselverzeichnis, Offenlegungskontrolle vor dem Versand; Interviews, Assessments und Offers werden zurückgestellt.
+- **Abgeschlossen (v0.2-Entwurf)**: signiertes `a2h/0.2`-Transcript und `prev`-Hashkette; feste Vertrauensliste (`message`/`human`/`policy`-Schlüsseltrennung); verifizierbare Autorisierungsbelege (Bindung von Umfang/Zweck/Subjekt-Hash/Gültigkeit, Replay-Erkennung von Belegen und Nonces); Offline-Validator und `a2h verify-v02`; signierte Beispiele und Tests. Siehe [`docs/protocol-v0.2.md`](docs/protocol-v0.2.md).
+- **Vor einem echten Pilot noch zu ergänzen**: Produktions-Transportbindung und vertrauenswürdiges `sent_at`, Domänen-/PKI-Identität und Online-Schlüsselverzeichnis, Discovery-Protokoll und Anti-Spam, Ende-zu-Ende-Verschlüsselung und Metadatenschutz; die Commitment-Ebene für Interviews, Assessments und Offers bleibt weiter zurückgestellt.
 - **Weitere Forschungsthemen**: Commitment-Ebene für Interviews/Assessments/Offers, Nachweise für Löschung und Widerruf, Delegationsketten mit mehreren Beteiligten, Matching-Fairness und Metadatenschutz.
 
 Die folgenden Punkte warten noch auf eine Entscheidung des Projektinhabers: erste Transportbindung und Implementierungssprache; ob die Ausrichtung an bestehende Agent-Protokoll-Ökosysteme priorisiert werden soll; Ziel-Rechtsordnungen und Compliance-Baselines für den Einsatz; sowie die Entwicklungsgrenzen der Referenzimplementierung.

@@ -18,9 +18,15 @@ npm run recruiter -- --help
 
 2 つの独立した TypeScript エンドポイントがまず出社要件を突き合わせ、その後、採用側が先に報酬を提示します。求職者は予算が妥当かどうかをローカルで判断し、希望レンジを開示するかどうかを自分で決めます。デモでは架空のデータと模擬的な承認を使用します。独立した承認 CLI では対話的な確認が必要です。Python では読み取り専用の署名検証も提供します。
 
-M1 は独立した実験形式 `a2h/0.2-m1` を使用し、双方向の報酬確認を扱いますが、完全な v0.2 リリースではありません。ファイルには署名が付きますが暗号化されておらず、**架空のデータのみ**を対象とします。以下では従来の v0.1 を説明します。
+M1 は独立した実験形式 `a2h/0.2-m1` を使用し、双方向の報酬確認を扱います。完全な **`a2h/0.2`** 草案（[仕様](docs/protocol-v0.2.md)、[署名付きサンプル](examples/v02/README.md)）は、v0.1 のコミットメント前セマンティクスの上に、署名付き transcript、固定トラストリスト、検証可能な認可レシートを加えます：
 
-**ステータス：v0.1 実験的ドラフト · コミットメント前（pre-commitment）の調整プロトコル。** v0.1 は「相互紹介」までで止まり、面接、評価、Offer などのコミットメントの高い操作は後続のコミットメント層に委ねます。現在のリポジトリには、プロトコル仕様、JSON Schema、参照バリデータ、完全版および最小版のサンプルセッションが含まれます。トランスポートバインディング、アイデンティティ署名、マッチングアルゴリズムはまだ定義されていません。コードは [GitHub](https://github.com/WangYuBo/a2h-protocol) でホストされています。「元反空」で再審査した結論と変更点は [`docs/meta-review.md`](docs/meta-review.md) を参照してください。
+```sh
+uv run --offline a2h verify-v02 examples/v02/happy-path.jsonl --trust examples/v02/trust.json
+```
+
+以下では v0.1 の基本セマンティクスを説明します。
+
+**ステータス：v0.2 実験的ドラフト（`a2h/0.2`）と v0.1 基本仕様の併存。** v0.2 は v0.1 のコミットメント前会話セマンティクスに Ed25519 メッセージ署名、`prev` ハッシュチェーン、固定トラストリスト、`policy`/`human` キー分離による検証可能な認可レシートとリプレイ検出を加えます。依然として「相互紹介」までで止まり、面接、評価、Offer などの高コミットメント操作は後続のコミットメント層に委ねます。コードは [GitHub](https://github.com/WangYuBo/a2h-protocol) でホストされています。「元反空」で再審査した結論と変更点は [`docs/meta-review.md`](docs/meta-review.md) を参照してください。
 
 ## なぜこのプロトコルが必要か
 
@@ -84,6 +90,7 @@ uv sync
 uv run a2h demo
 uv run a2h validate examples/happy-path.jsonl
 uv run a2h validate examples/minimal-path.jsonl
+uv run --offline a2h verify-v02 examples/v02/happy-path.jsonl --trust examples/v02/trust.json
 uv run --offline python -m unittest discover -s tests -v
 ```
 
@@ -99,6 +106,7 @@ Claude Code や Codex などのコーディング Agent に、[`AGENTS.ja.md`](A
 |---|---|
 | [`AGENTS.ja.md`](AGENTS.ja.md) | 汎用 Agent の入口：インストール、必読ドキュメント、ベースライン検証、変更規約、コピー可能なプロンプトテンプレート。英語/フランス語/ドイツ語/日本語版は冒頭の言語切り替えを参照。 |
 | [`docs/protocol.md`](docs/protocol.md) | v0.1 仕様本文：オブジェクト、メッセージ、状態機械、認可、セキュリティ要件。英語の参考訳は [`docs/protocol.en.md`](docs/protocol.en.md)。 |
+| [`docs/protocol-v0.2.md`](docs/protocol-v0.2.md) | v0.2 草案：署名付き transcript、固定トラストリスト、検証可能な認可レシート、エラーコードと制限。 |
 | [`docs/architecture.md`](docs/architecture.md) | アーキテクチャ、配備形態（直結/リレー/ポータブル）、1 回の完全なセッションの時系列。 |
 | [`docs/meta-review.md`](docs/meta-review.md) | 「元反空」で再審査した位置づけの修正、脆弱性の修正、境界。 |
 | [`docs/threat-model.md`](docs/threat-model.md) | 脅威モデル：v0.1 が扱う問題と、ロードマップ上の項目にとどまる問題。 |
@@ -106,9 +114,9 @@ Claude Code や Codex などのコーディング Agent に、[`AGENTS.ja.md`](A
 | [`docs/policy-and-approval.md`](docs/policy-and-approval.md) | 送信前の開示ポリシーチェッカーとローカル承認レシート参照モジュールの API と境界。 |
 | [`docs/transport-simulator.md`](docs/transport-simulator.md) | インメモリ/HTTP トランスポートバインディングシミュレータの API、意味論、境界（本番のトランスポートバインディングではありません）。 |
 | [`docs/research/2026-12-agent-protocols.md`](docs/research/2026-12-agent-protocols.md) | 2026-12 の Agent 間プロトコル調査：A2A/MCP/AP2/UCP などの選定と A2H への提言（ワークフロー生成物の原文を含む）。 |
-| [`schemas/`](schemas/) | JSON Schema 2020-12：`envelope`、`intent`、11 種の payload。 |
-| [`src/a2h/`](src/a2h/) | 参照実装：Schema 検証、セッション再生バリデータ、CLI、サンプル生成、ポリシーチェッカー、承認レシート、トランスポートシミュレータ。 |
-| [`examples/`](examples/) | 架空のインテントカード、および完全版・最小版・マッチング拒否・開示拒否・撤回・期限切れ・複数セッションのサンプル。 |
+| [`schemas/`](schemas/) | JSON Schema 2020-12：v0.1 の `envelope`、`intent`、11 種の payload、および `v0.2/` 配下の署名行、トラストリスト、レシート、v0.2 payload。 |
+| [`src/a2h/`](src/a2h/) | 参照実装：Schema 検証、セッション再生バリデータ、CLI、サンプル生成、ポリシーチェッカー、承認レシート、トランスポートシミュレータ、v0.2 の署名/レシート検証（`v02.py`）。 |
+| [`examples/`](examples/) | 架空のインテントカード、v0.1 の複数シナリオ transcript、署名付きサンプル [`examples/v02/`](examples/v02/README.md)。 |
 | [`conformance/`](conformance/) | M1 のクロス実装ホールドアウトケース、および v0.1 の機械可読な構造・意味論テストベクター（[`v01/vectors.json`](conformance/v01/vectors.json)）。 |
 | [`tests/`](tests/) | ユニットテスト、テストベクター再生、決定論的ファズテスト、ポリシー・承認・トランスポートのテスト。 |
 
@@ -124,7 +132,8 @@ Claude Code や Codex などのコーディング Agent に、[`AGENTS.ja.md`](A
 
 - **完了（M1）**：双方直結によるオフラインの勤務条件確認。[M1 操作ガイド](docs/m1.md) を参照してください。
 - **完了（v0.1 エンジニアリング）**：JSON Schema テストベクターと決定論的ファズテスト。複数シナリオの完全なサンプル（マッチング拒否、開示拒否、撤回、期限切れ、複数セッション）。機械可読なエラーオブジェクト。トランスポートバインディングシミュレータ。送信前ポリシーチェッカーと承認レシート参照モジュール。英語版仕様（[`docs/protocol.en.md`](docs/protocol.en.md)）。
-- **v0.2 の優先事項**：検証可能な認可と統制された開示——`authorization.ref` の検証可能なレシート、トランスポートバインディングとメッセージ完全性、アイデンティティと鍵ディレクトリ、送信前の開示制御。面接、評価、Offer は後回しにします。
+- **完了（v0.2 草案）**：`a2h/0.2` の署名付き transcript と `prev` ハッシュチェーン、固定トラストリスト（`message`/`human`/`policy` キー分離）、検証可能な認可レシート（範囲/目的/主体ハッシュ/有効期限の束縛、レシートと nonce のリプレイ検出）、オフライン検証器と `a2h verify-v02`、署名付きサンプルとテスト。詳細は [`docs/protocol-v0.2.md`](docs/protocol-v0.2.md) を参照してください。
+- **実パイロット前に補う必要があるもの**：本番トランスポートバインディングと信頼できる `sent_at`、ドメイン/PKI によるアイデンティティとオンライン鍵ディレクトリ、発見層プロトコルとスパム対策、エンドツーエンド暗号化とメタデータ保護。面接、評価、Offer のコミットメント層は引き続き後回しです。
 - **今後の研究課題**：面接/評価/Offer のコミットメント層、削除と撤回の証明、多主体の委任チェーン、マッチングの公平性とメタデータ保護。
 
 次の事項はプロジェクトオーナーの決定待ちです：最初のトランスポートバインディングと実装言語、既存の Agent プロトコルエコシステムとの整合を優先するかどうか、対象となる配備法域とコンプライアンス基準、参照実装の開発境界。

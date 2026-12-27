@@ -17,9 +17,16 @@ from a2h.schema import schema_root
 class SchemaFileTests(unittest.TestCase):
     def test_every_schema_is_valid_draft_2020_12(self) -> None:
         files = sorted(schema_root().rglob("*.schema.json"))
-        self.assertEqual(len(files), 2 + len(MESSAGE_TYPES))
+        v01_files = [
+            path for path in files if path.relative_to(schema_root()).parts[0] != "v0.2"
+        ]
+        v02_files = [
+            path for path in files if path.relative_to(schema_root()).parts[0] == "v0.2"
+        ]
+        self.assertEqual(len(v01_files), 2 + len(MESSAGE_TYPES))
+        self.assertEqual(len(v02_files), 4 + len(MESSAGE_TYPES))
         for path in files:
-            with self.subTest(schema=path.name):
+            with self.subTest(schema=str(path.relative_to(schema_root()))):
                 schema = json.loads(path.read_text(encoding="utf-8"))
                 Draft202012Validator.check_schema(schema)
 

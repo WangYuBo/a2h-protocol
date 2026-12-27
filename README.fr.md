@@ -18,9 +18,15 @@ npm run recruiter -- --help
 
 Deux points de terminaison TypeScript indépendants vérifient d'abord les exigences de présence sur site, puis le recruteur formule la première proposition. Le candidat évalue localement si le budget lui convient et décide lui-même de divulguer ou non sa fourchette de rémunération souhaitée. La démonstration utilise des données fictives et des approbations simulées. La CLI d'approbation indépendante nécessite une confirmation interactive. Python fournit par ailleurs une vérification de signature en lecture seule.
 
-M1 utilise un format expérimental distinct `a2h/0.2-m1`, qui couvre la vérification bidirectionnelle des salaires ; il ne s'agit pas d'une publication v0.2 complète. Les fichiers sont signés mais non chiffrés et **réservés aux données fictives**. La suite décrit la v0.1 existante.
+M1 utilise un format expérimental distinct `a2h/0.2-m1`, qui couvre la vérification bidirectionnelle des salaires. Le brouillon complet **`a2h/0.2`** ([spécification](docs/protocol-v0.2.md), [exemples signés](examples/v02/README.md)) ajoute, au-dessus de la sémantique pré-engagement de la v0.1, un transcript signé, une liste de confiance fixe et des accusés d'autorisation vérifiables :
 
-**Statut : brouillon expérimental v0.1 · protocole de coordination pré-engagement (pre-commitment).** La v0.1 s'arrête à la « présentation mutuelle » ; les actions à fort engagement (entretiens, évaluations, offres, etc.) sont renvoyées à une couche d'engagement ultérieure. Le dépôt actuel contient la spécification du protocole, les JSON Schema, un validateur de référence ainsi que des sessions d'exemple complètes et minimales ; il ne définit pas encore les liaisons de transport, les signatures d'identité ni les algorithmes de correspondance. Le code est hébergé sur [GitHub](https://github.com/WangYuBo/a2h-protocol). Les conclusions et modifications issues de la revue « 元反空 » (méta, contre, vide) figurent dans [`docs/meta-review.md`](docs/meta-review.md).
+```sh
+uv run --offline a2h verify-v02 examples/v02/happy-path.jsonl --trust examples/v02/trust.json
+```
+
+La suite décrit la sémantique de base de la v0.1.
+
+**Statut : brouillon expérimental v0.2 (`a2h/0.2`), parallèlement à la spécification de base v0.1.** La v0.2 ajoute à la sémantique de conversation pré-engagement de la v0.1 la signature des messages Ed25519, une chaîne de hachage `prev`, une liste de confiance fixe, des accusés d'autorisation vérifiables à séparation de clés `policy`/`human` et la détection de rejeu ; elle s'arrête toujours à la « présentation mutuelle », les actions à fort engagement (entretiens, évaluations, offres) étant renvoyées à une couche d'engagement ultérieure. Le code est hébergé sur [GitHub](https://github.com/WangYuBo/a2h-protocol). Les conclusions et modifications issues de la revue « 元反空 » (méta, contre, vide) figurent dans [`docs/meta-review.md`](docs/meta-review.md).
 
 ## Pourquoi ce protocole est nécessaire
 
@@ -84,6 +90,7 @@ uv sync
 uv run a2h demo
 uv run a2h validate examples/happy-path.jsonl
 uv run a2h validate examples/minimal-path.jsonl
+uv run --offline a2h verify-v02 examples/v02/happy-path.jsonl --trust examples/v02/trust.json
 uv run --offline python -m unittest discover -s tests -v
 ```
 
@@ -99,6 +106,7 @@ Confiez les modèles de prompt des sections 7 et 8 de [`AGENTS.fr.md`](AGENTS.fr
 |---|---|
 | [`AGENTS.fr.md`](AGENTS.fr.md) | Point d'entrée générique pour les agents : installation, documents obligatoires, validation de référence, conventions de modification et modèles de prompt prêts à copier. Les versions anglaise, française, allemande et japonaise sont accessibles via le sélecteur de langue en tête de document. |
 | [`docs/protocol.md`](docs/protocol.md) | Texte normatif v0.1 : objets, messages, machine à états, autorisations, exigences de sécurité. Traduction de référence en anglais : [`docs/protocol.en.md`](docs/protocol.en.md). |
+| [`docs/protocol-v0.2.md`](docs/protocol-v0.2.md) | Brouillon v0.2 : transcript signé, liste de confiance fixe, accusés d'autorisation vérifiables, codes d'erreur et limites. |
 | [`docs/architecture.md`](docs/architecture.md) | Architecture, modes de déploiement (direct/relais/portable) et déroulé chronologique d'une session complète. |
 | [`docs/meta-review.md`](docs/meta-review.md) | Recadrage de positionnement, correctifs de failles et limites issus de la revue « 元反空 » (méta, contre, vide). |
 | [`docs/threat-model.md`](docs/threat-model.md) | Modèle de menaces : ce que la v0.1 traite déjà et ce qui reste au stade de feuille de route. |
@@ -106,9 +114,9 @@ Confiez les modèles de prompt des sections 7 et 8 de [`AGENTS.fr.md`](AGENTS.fr
 | [`docs/policy-and-approval.md`](docs/policy-and-approval.md) | API et limites du vérificateur de politique de divulgation préalable à l'envoi et du module de référence des accusés d'approbation locale. |
 | [`docs/transport-simulator.md`](docs/transport-simulator.md) | API, sémantique et limites du simulateur de liaison de transport en mémoire/HTTP (il ne s'agit pas d'une liaison de transport de production). |
 | [`docs/research/2026-12-agent-protocols.md`](docs/research/2026-12-agent-protocols.md) | Étude de décembre 2026 sur les protocoles inter-agents : choix parmi A2A/MCP/AP2/UCP et recommandations pour A2H (y compris les artefacts bruts du workflow). |
-| [`schemas/`](schemas/) | JSON Schema 2020-12 : `envelope`, `intent` et 11 types de payload. |
-| [`src/a2h/`](src/a2h/) | Implémentation de référence : validation de Schema, validateur de rejeu de session, CLI, génération d'exemples, vérificateur de politique, accusés d'approbation et simulateur de transport. |
-| [`examples/`](examples/) | Cartes d'intention fictives et exemples complet, minimal, refus de correspondance, refus de divulgation, révocation, expiration et multi-session. |
+| [`schemas/`](schemas/) | JSON Schema 2020-12 : `envelope`, `intent` et 11 payloads pour la v0.1 ; lignes signées, listes de confiance, accusés et payloads v0.2 sous `v0.2/`. |
+| [`src/a2h/`](src/a2h/) | Implémentation de référence : validation de Schema, validateur de rejeu de session, CLI, génération d'exemples, vérificateur de politique, accusés d'approbation, simulateur de transport et vérification des signatures/accusés v0.2 (`v02.py`). |
+| [`examples/`](examples/) | Cartes d'intention fictives, transcripts multi-scénarios v0.1 et exemples signés [`examples/v02/`](examples/v02/README.md). |
 | [`conformance/`](conformance/) | Cas de test de référence inter-implémentations pour M1, et vecteurs de test structurels et sémantiques lisibles par machine pour la v0.1 ([`v01/vectors.json`](conformance/v01/vectors.json)). |
 | [`tests/`](tests/) | Tests unitaires, rejeu des vecteurs de test, fuzzing déterministe, ainsi que tests de politique, d'approbation et de transport. |
 
@@ -124,7 +132,8 @@ La feuille de route complète et les questions ouvertes figurent dans [`docs/roa
 
 - **Terminé (M1)** : vérification hors ligne des conditions de travail en connexion directe entre les deux parties, voir [Guide opérationnel M1](docs/m1.md).
 - **Terminé (ingénierie v0.1)** : vecteurs de test JSON Schema et fuzzing déterministe ; exemples complets multi-scénarios (refus de correspondance, refus de divulgation, révocation, expiration, multi-session) ; objets d'erreur lisibles par machine ; simulateur de liaison de transport ; vérificateur de politique préalable à l'envoi et module de référence des accusés d'approbation ; spécification en anglais ([`docs/protocol.en.md`](docs/protocol.en.md)).
-- **Priorités v0.2** : autorisation vérifiable et divulgation contrôlée — accusés de réception vérifiables via `authorization.ref`, liaison de transport et intégrité des messages, annuaire d'identités et de clés, contrôle de divulgation avant envoi ; entretiens, évaluations et offres reportés.
+- **Terminé (brouillon v0.2)** : transcript signé `a2h/0.2` et chaîne de hachage `prev` ; liste de confiance fixe (séparation des clés `message`/`human`/`policy`) ; accusés d'autorisation vérifiables (liaison portée/objet/empreinte du sujet/validité, détection de rejeu des accusés et des nonces) ; vérificateur hors ligne et `a2h verify-v02` ; exemples signés et tests. Voir [`docs/protocol-v0.2.md`](docs/protocol-v0.2.md).
+- **À compléter avant un essai réel** : liaison de transport de production et `sent_at` fiable, identité de domaine/PKI et annuaire de clés en ligne, protocole de découverte et anti-spam, chiffrement de bout en bout et protection des métadonnées ; la couche d'engagement (entretiens, évaluations, offres) reste reportée.
 - **Questions de recherche ultérieures** : couche d'engagement (entretiens/évaluations/offres), preuves de suppression et de retrait, chaînes de délégation multi-parties, équité de la correspondance et protection des métadonnées.
 
 Les points suivants attendent encore une décision du propriétaire du projet : première liaison de transport et langage d'implémentation, priorité ou non à l'alignement avec l'écosystème existant des protocoles d'agents, juridiction de déploiement cible et base de conformité, périmètre d'évolution de l'implémentation de référence.

@@ -18,9 +18,15 @@ npm run recruiter -- --help
 
 两个独立 TypeScript 端点先核对到岗要求，再由招聘方先报价。求职者本地判断预算是否合适，自己决定是否披露期望区间。演示使用虚构数据和模拟审批。独立审批 CLI 需要交互确认。Python 另提供只读验签。
 
-M1 使用独立的 `a2h/0.2-m1` 实验格式，覆盖双向薪资核对，不是完整 v0.2 发布。文件带签名、未加密，**仅限虚构数据**。以下内容介绍原有 v0.1。
+M1 使用独立的 `a2h/0.2-m1` 实验格式，覆盖双向薪资核对。完整的 **`a2h/0.2`** 草案（[规范](docs/protocol-v0.2.md)、[签名示例](examples/v02/README.md)）在 v0.1 承诺前语义之上加入签名 transcript、固定信任清单与可验证授权回执：
 
-**状态：v0.1 实验性草案 · 承诺前（pre-commitment）协调协议。** v0.1 止于“相互介绍”，面试、评估、Offer 等高承诺动作留待 后续承诺层。当前仓库包含协议规范、JSON Schema、参考校验器、完整与最小示例会话；尚未定义传输绑定、身份签名与匹配算法。代码托管于 [GitHub](https://github.com/WangYuBo/a2h-protocol)。用「元反空」重审后的结论与改动见 [`docs/meta-review.md`](docs/meta-review.md)。
+```sh
+uv run --offline a2h verify-v02 examples/v02/happy-path.jsonl --trust examples/v02/trust.json
+```
+
+以下内容介绍 v0.1 基础语义。
+
+**状态：v0.2 实验性草案（`a2h/0.2`）与 v0.1 基础规范并存。** v0.2 在 v0.1 的承诺前会话语义上加入 Ed25519 消息签名、`prev` 哈希链、固定信任清单、`policy`/`human` 密钥分离的可验证授权回执与重放检测；仍止于“相互介绍”，面试、评估、Offer 等高承诺动作留待后续承诺层。代码托管于 [GitHub](https://github.com/WangYuBo/a2h-protocol)。用「元反空」重审后的结论与改动见 [`docs/meta-review.md`](docs/meta-review.md)。
 
 ## 为什么需要这个协议
 
@@ -84,6 +90,7 @@ uv sync
 uv run a2h demo
 uv run a2h validate examples/happy-path.jsonl
 uv run a2h validate examples/minimal-path.jsonl
+uv run --offline a2h verify-v02 examples/v02/happy-path.jsonl --trust examples/v02/trust.json
 uv run --offline python -m unittest discover -s tests -v
 ```
 
@@ -99,6 +106,7 @@ uv run --offline python -m unittest discover -s tests -v
 |---|---|
 | [`AGENTS.md`](AGENTS.md) | 通用 Agent 入口：安装、必读文档、基线验收、修改约定与可复制 prompt 模板。英文/法文/德文/日文版见文首语言切换。 |
 | [`docs/protocol.md`](docs/protocol.md) | v0.1 规范正文：对象、消息、状态机、授权、安全要求。英文参考译本见 [`docs/protocol.en.md`](docs/protocol.en.md)。 |
+| [`docs/protocol-v0.2.md`](docs/protocol-v0.2.md) | v0.2 草案：签名 transcript、固定信任清单、可验证授权回执、错误码与限制。 |
 | [`docs/architecture.md`](docs/architecture.md) | 架构、部署形态（直连/中继/便携）与一次完整会话的时序。 |
 | [`docs/meta-review.md`](docs/meta-review.md) | 用「元反空」重审后的定位纠偏、漏洞修复与边界。 |
 | [`docs/threat-model.md`](docs/threat-model.md) | 威胁模型：哪些问题 v0.1 已处理，哪些只是路线图。 |
@@ -106,9 +114,9 @@ uv run --offline python -m unittest discover -s tests -v
 | [`docs/policy-and-approval.md`](docs/policy-and-approval.md) | 发送前披露策略检查器与本地审批回执参考模块的 API 与边界。 |
 | [`docs/transport-simulator.md`](docs/transport-simulator.md) | 内存/HTTP 传输绑定模拟器的 API、语义与边界（不是生产传输绑定）。 |
 | [`docs/research/2026-12-agent-protocols.md`](docs/research/2026-12-agent-protocols.md) | 2026-12 Agent 间协议调研：A2A/MCP/AP2/UCP 等选型与对 A2H 的建议（含工作流原始产物）。 |
-| [`schemas/`](schemas/) | JSON Schema 2020-12：`envelope`、`intent` 与 11 种 payload。 |
-| [`src/a2h/`](src/a2h/) | 参考实现：Schema 校验、会话回放校验器、CLI、示例生成、策略检查器、审批回执与传输模拟器。 |
-| [`examples/`](examples/) | 虚构的意图卡，以及完整、最小、匹配拒绝、披露拒绝、撤回、过期与多会话示例。 |
+| [`schemas/`](schemas/) | JSON Schema 2020-12：v0.1 的 `envelope`、`intent` 与 11 种 payload；`v0.2/` 下的签名行、信任清单、回执与 v0.2 payload。 |
+| [`src/a2h/`](src/a2h/) | 参考实现：Schema 校验、会话回放校验器、CLI、示例生成、策略检查器、审批回执、传输模拟器与 v0.2 签名/回执验证（`v02.py`）。 |
+| [`examples/`](examples/) | 虚构的意图卡、v0.1 多场景 transcript，以及签名示例 [`examples/v02/`](examples/v02/README.md)。 |
 | [`conformance/`](conformance/) | M1 的跨实现保留用例，以及 v0.1 的机器可读结构与语义测试向量（[`v01/vectors.json`](conformance/v01/vectors.json)）。 |
 | [`tests/`](tests/) | 单元测试、测试向量回放、确定性模糊测试，以及策略、审批与传输测试。 |
 
@@ -124,7 +132,8 @@ uv run --offline python -m unittest discover -s tests -v
 
 - **已完成（M1）**：双方直连的离线工作条件核对，见 [M1 操作指南](docs/m1.md)。
 - **已完成（v0.1 工程）**：JSON Schema 测试向量与确定性模糊测试；多场景完整示例（匹配拒绝、披露拒绝、撤回、过期、多会话）；机器可读错误对象；传输绑定模拟器；发送前策略检查器与审批回执参考模块；英文版规范（[`docs/protocol.en.md`](docs/protocol.en.md)）。
-- **v0.2 优先**：可验证授权与受控披露——`authorization.ref` 可验证回执、传输绑定与消息完整性、身份与密钥目录、发送前披露控制；面试、评估与 Offer 后移。
+- **已完成（v0.2 草案）**：`a2h/0.2` 签名 transcript 与 `prev` 哈希链、固定信任清单（`message`/`human`/`policy` 密钥分离）、可验证授权回执（范围/目的/主体哈希/时效绑定、回执与 nonce 重放检测）、离线验证器与 `a2h verify-v02`、签名示例与测试。详见 [`docs/protocol-v0.2.md`](docs/protocol-v0.2.md)。
+- **真实试点前仍需补齐**：生产传输绑定与可信 `sent_at`、域名/PKI 身份与在线密钥目录、发现层协议与反垃圾、端到端加密与元数据保护；面试、评估与 Offer 承诺层继续后移。
 - **后续研究议题**：面试/评估/Offer 承诺层、删除与撤回证明、多主体委托链、匹配公平性与元数据保护。
 
 以下事项尚待项目所有者拍板：首个传输绑定与实现语言、是否优先对齐现有 Agent 协议生态、目标部署法域与合规基线、参考实现的发展边界。

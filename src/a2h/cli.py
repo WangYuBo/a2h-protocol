@@ -115,6 +115,23 @@ def _run_m1(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_verify_v02(args: argparse.Namespace) -> int:
+    from .v02 import verify_v02
+
+    try:
+        with open(args.path, "rb") as log, open(args.trust, "rb") as trust:
+            result = verify_v02(
+                log.read(),
+                trust.read(),
+                trust_sha256=args.trust_sha256,
+            )
+    except OSError:
+        print("cannot read log or trust file", file=sys.stderr)
+        return 2
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="a2h",
@@ -148,6 +165,17 @@ def build_parser() -> argparse.ArgumentParser:
     m1.add_argument("--trust", required=True)
     m1.add_argument("--job", required=True)
     m1.set_defaults(func=_run_m1)
+    v02 = subparsers.add_parser(
+        "verify-v02", help="verify a signed a2h/0.2 transcript offline"
+    )
+    v02.add_argument("path")
+    v02.add_argument("--trust", required=True)
+    v02.add_argument(
+        "--trust-sha256",
+        default=None,
+        help="optional pinned SHA-256 fingerprint of the canonical trust manifest",
+    )
+    v02.set_defaults(func=_run_verify_v02)
     return parser
 
 

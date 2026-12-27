@@ -17,14 +17,14 @@ uv run --offline python -m unittest discover -s tests -v
 
 ## 结构
 
-- `docs/protocol.md`：规范正文（规范性要求看这里）；`docs/protocol.en.md` 是英文参考译本。
+- `docs/protocol.md`：v0.1 规范正文（规范性要求看这里）；`docs/protocol.en.md` 是 v0.1 英文参考译本；`docs/protocol-v0.2.md` 是 `a2h/0.2` 草案规范。
 - `docs/meta-review.md`：用「元反空」重审的记录；修订定位或边界前先读它。
 - `docs/transport-simulator.md`、`docs/policy-and-approval.md`：传输模拟器与策略/审批参考模块说明。
-- `schemas/`：线格式的唯一机器可读来源；`envelope.schema.json` + `payloads/<type>.schema.json` + `intent.schema.json`。
-- `src/a2h/schema.py`：Schema 与时间/意图校验；`session.py`：按因果顺序回放 transcript 的语义校验器；`demo.py`：固定的虚构示例；`cli.py`：CLI。
+- `schemas/`：线格式的唯一机器可读来源；v0.1 的 `envelope.schema.json` + `payloads/<type>.schema.json` + `intent.schema.json`；v0.2 在 `schemas/v0.2/`（`row.schema.json`、`receipt.schema.json`、`trust.schema.json`、`payloads/`、`intent.schema.json`）。
+- `src/a2h/schema.py`：Schema 与时间/意图校验；`session.py`：按因果顺序回放 transcript 的语义校验器；`v02.py`：v0.2 签名行、信任清单、授权回执与离线验证；`demo.py`：固定的虚构示例；`cli.py`：CLI。
 - `src/a2h/transport.py`：内存/HTTP loopback 传输模拟器（不改变 Schema/会话语义）；`policy.py`：发送前披露策略检查器；`approval.py`：本地 Ed25519 人工审批回执参考模块。
 - `src/a2h/constants.py` 定义协议级字段保护：`contact` 命名空间禁止进入通用披露，`identity`/`compensation` 授权必须是 `human`。
-- `examples/happy-path.jsonl` 由 `uv run a2h demo --jsonl` 生成，测试会比对二者一致；`examples/minimal-path.jsonl` 由测试回放校验；拒绝/撤回/过期/多会话示例与 `examples/README.md` 对应。
+- `examples/happy-path.jsonl` 由 `uv run a2h demo --jsonl` 生成，测试会比对二者一致；`examples/minimal-path.jsonl` 由测试回放校验；拒绝/撤回/过期/多会话示例与 `examples/README.md` 对应；`examples/v02/` 是签名示例（`a2h verify-v02` 校验）。
 - `conformance/v01/vectors.json`：v0.1 结构与语义测试向量；`tests/test_fuzz.py`：确定性模糊测试。
 - `tests/`：标准库 `unittest`，不引入 pytest。
 

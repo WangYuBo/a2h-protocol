@@ -7,7 +7,7 @@ Diese Datei dient Coding-Agents wie Claude Code und Codex als Repository-Einstie
 - Repository: `https://github.com/WangYuBo/a2h-protocol.git`
 - Standardbranch: `main`
 - Projektspezifische Konventionen: Bitte zusätzlich [`CLAUDE.md`](CLAUDE.md) lesen
-- Protokollspezifikation: [`docs/protocol.md`](docs/protocol.md) (englische Referenzübersetzung: [`docs/protocol.en.md`](docs/protocol.en.md))
+- Protokollspezifikation: [`docs/protocol.md`](docs/protocol.md) (englische Referenzübersetzung: [`docs/protocol.en.md`](docs/protocol.en.md)); v0.2-Entwurf: [`docs/protocol-v0.2.md`](docs/protocol-v0.2.md)
 - M1-Ablauf für die Offline-Direktverbindung: [`docs/m1.md`](docs/m1.md), [`docs/decisions/m1.md`](docs/decisions/m1.md)
 
 ## 1. Umgebungsanforderungen
@@ -40,10 +40,11 @@ Mindestens lesen:
 
 1. [`README.de.md`](README.de.md): Projektziele, Befehle und Repository-Struktur;
 2. [`CLAUDE.md`](CLAUDE.md): Änderungsregeln, Fehlercodes und Lizenzauflagen;
-3. [`docs/protocol.md`](docs/protocol.md): v0.1-Spezifikation (maßgeblich für normative Anforderungen);
-4. [`docs/m1.md`](docs/m1.md) und [`docs/decisions/m1.md`](docs/decisions/m1.md): M1-Ablauf für die Offline-Direktverbindung und eingefrorene Schnittstellen;
-5. [`docs/roadmap.md`](docs/roadmap.md): erledigte Punkte, aktueller Umfang und offene Entscheidungsfragen;
-6. Weitere aufgabenbezogene Dokumente: `docs/architecture.md`, `docs/threat-model.md`, `docs/meta-review.md`, `docs/research/2026-12-agent-protocols.md`.
+3. [`docs/protocol.md`](docs/protocol.md): die v0.1-Basisspezifikation (maßgeblich für normative Anforderungen);
+4. [`docs/protocol-v0.2.md`](docs/protocol-v0.2.md): der v0.2-Entwurf (signierte Transkripte, Vertrauenslisten und verifizierbare Autorisierungsbelege);
+5. [`docs/m1.md`](docs/m1.md) und [`docs/decisions/m1.md`](docs/decisions/m1.md): M1-Ablauf für die Offline-Direktverbindung und eingefrorene Schnittstellen;
+6. [`docs/roadmap.md`](docs/roadmap.md): erledigte Punkte, aktueller Umfang und offene Entscheidungsfragen;
+7. Weitere aufgabenbezogene Dokumente: `docs/architecture.md`, `docs/threat-model.md`, `docs/meta-review.md`, `docs/research/2026-12-agent-protocols.md`.
 
 ## 4. Befehle zur Baseline-Prüfung
 
@@ -55,6 +56,7 @@ npm test
 uv run --offline python -m unittest discover -s tests
 uv run --offline python conformance/m1/terminal.py
 uv run --offline a2h validate examples/happy-path.jsonl
+uv run --offline a2h verify-v02 examples/v02/happy-path.jsonl --trust examples/v02/trust.json
 ```
 
 Optionale Ergänzungen:
@@ -106,7 +108,7 @@ https://github.com/WangYuBo/a2h-protocol/issues/<ISSUE_NUMBER>
    cd a2h-protocol
    git switch -c <BRANCH>
    如果当前已在仓库中，先执行 git status，保留已有未提交改动，不要随意丢弃。
-2. 阅读 AGENTS.md、CLAUDE.md、README.md、docs/m1.md、docs/decisions/m1.md、docs/protocol.md、docs/roadmap.md，了解仓库结构、验收命令和修改约定。
+2. 阅读 AGENTS.md、CLAUDE.md、README.md、docs/m1.md、docs/decisions/m1.md、docs/protocol.md、docs/protocol-v0.2.md、docs/roadmap.md，了解仓库结构、验收命令和修改约定。
 3. 安装依赖并确认基线环境通过：
    npm ci
    npm run typecheck
@@ -115,6 +117,7 @@ https://github.com/WangYuBo/a2h-protocol/issues/<ISSUE_NUMBER>
    uv run --offline python -m unittest discover -s tests
    uv run --offline python conformance/m1/terminal.py
    uv run --offline a2h validate examples/happy-path.jsonl
+   uv run --offline a2h verify-v02 examples/v02/happy-path.jsonl --trust examples/v02/trust.json
 4. 执行 `gh issue view <ISSUE_NUMBER> --repo WangYuBo/a2h-protocol` 读取 issue 全文，列出验收标准与非目标。
 5. 按 issue 要求实现修改：
    - 文档用中文，代码与标识符用英文；
@@ -144,7 +147,7 @@ Steps:
    cd a2h-protocol
    git switch -c <BRANCH>
    If you are already in the repository, run git status first and preserve any uncommitted changes.
-2. Read AGENTS.md, CLAUDE.md, README.md, docs/m1.md, docs/decisions/m1.md, docs/protocol.md, and docs/roadmap.md to learn the structure, validation commands, and modification conventions.
+2. Read AGENTS.md, CLAUDE.md, README.md, docs/m1.md, docs/decisions/m1.md, docs/protocol.md, docs/protocol-v0.2.md, and docs/roadmap.md to learn the structure, validation commands, and modification conventions.
 3. Install dependencies and verify the baseline:
    npm ci
    npm run typecheck
@@ -153,6 +156,7 @@ Steps:
    uv run --offline python -m unittest discover -s tests
    uv run --offline python conformance/m1/terminal.py
    uv run --offline a2h validate examples/happy-path.jsonl
+   uv run --offline a2h verify-v02 examples/v02/happy-path.jsonl --trust examples/v02/trust.json
 4. Read the full issue with `gh issue view <ISSUE_NUMBER> --repo WangYuBo/a2h-protocol`, then list its acceptance criteria and non-goals.
 5. Implement the issue following the repository conventions:
    - Write documentation in Chinese; use English for code and identifiers;

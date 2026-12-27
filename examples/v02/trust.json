@@ -1,0 +1,43 @@
+{
+  "protocol": "a2h/0.2",
+  "agents": {
+    "https://agents.example/recruiter/demo-01": {
+      "keys": [
+        {
+          "kid": "recruiter-message",
+          "use": "message",
+          "public_key": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAvQbhRR4b9eW1w6WKtH6Jp1iaqgyep+ioCSr34RZ+/jk=\n-----END PUBLIC KEY-----\n"
+        },
+        {
+          "kid": "recruiter-human",
+          "use": "human",
+          "public_key": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAL9hVrCZAttIZ6CE8mCjxiTf89eRelc2Vu/EOsfAxEQM=\n-----END PUBLIC KEY-----\n"
+        },
+        {
+          "kid": "recruiter-policy",
+          "use": "policy",
+          "public_key": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAXDGtR7C3HAhD40DHRmNrMH5pxAugStAJL2F+6EujAM8=\n-----END PUBLIC KEY-----\n"
+        }
+      ]
+    },
+    "https://agents.example/candidate/demo-01": {
+      "keys": [
+        {
+          "kid": "candidate-message",
+          "use": "message",
+          "public_key": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAEbw+Tp4vRvNUOSrym0QVnhtGHxK79tIaf6ExG3BvsfE=\n-----END PUBLIC KEY-----\n"
+        },
+        {
+          "kid": "candidate-human",
+          "use": "human",
+          "public_key": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA/tueywAYEbAZ3KvbgDPFf5ao4gGEuQubJcp+vtr0w4U=\n-----END PUBLIC KEY-----\n"
+        },
+        {
+          "kid": "candidate-policy",
+          "use": "policy",
+          "public_key": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAgoIvukzeOnVjwsjkrmkH1b5rsOKZy6hl7pmwQ/T5nTw=\n-----END PUBLIC KEY-----\n"
+        }
+      ]
+    }
+  }
+}

@@ -7,7 +7,7 @@
 - 仓库：`https://github.com/WangYuBo/a2h-protocol.git`
 - 默认分支：`main`
 - 项目特定约定：同时阅读 [`CLAUDE.md`](CLAUDE.md)
-- 协议规范：[`docs/protocol.md`](docs/protocol.md)（英文参考译本：[`docs/protocol.en.md`](docs/protocol.en.md)）
+- 协议规范：[`docs/protocol.md`](docs/protocol.md)（英文参考译本：[`docs/protocol.en.md`](docs/protocol.en.md)）；v0.2 草案：[`docs/protocol-v0.2.md`](docs/protocol-v0.2.md)
 - M1 离线直连流程：[`docs/m1.md`](docs/m1.md)、[`docs/decisions/m1.md`](docs/decisions/m1.md)
 
 ## 1. 环境要求
@@ -40,10 +40,11 @@ npm ci
 
 1. [`README.md`](README.md)：项目目标、命令与仓库结构；
 2. [`CLAUDE.md`](CLAUDE.md)：修改约定、错误码与许可约束；
-3. [`docs/protocol.md`](docs/protocol.md)：v0.1 规范正文（规范性要求以此为准）；
-4. [`docs/m1.md`](docs/m1.md) 与 [`docs/decisions/m1.md`](docs/decisions/m1.md)：M1 离线直连流程与冻结接口；
-5. [`docs/roadmap.md`](docs/roadmap.md)：已完成事项、当前范围与待拍板问题；
-6. 与任务相关的其他文档：`docs/architecture.md`、`docs/threat-model.md`、`docs/meta-review.md`、`docs/research/2026-12-agent-protocols.md`。
+3. [`docs/protocol.md`](docs/protocol.md)：v0.1 基础规范正文（规范性要求以此为准）；
+4. [`docs/protocol-v0.2.md`](docs/protocol-v0.2.md)：v0.2 草案（签名 transcript、信任清单与可验证授权回执）；
+5. [`docs/m1.md`](docs/m1.md) 与 [`docs/decisions/m1.md`](docs/decisions/m1.md)：M1 离线直连流程与冻结接口；
+6. [`docs/roadmap.md`](docs/roadmap.md)：已完成事项、当前范围与待拍板问题；
+7. 与任务相关的其他文档：`docs/architecture.md`、`docs/threat-model.md`、`docs/meta-review.md`、`docs/research/2026-12-agent-protocols.md`。
 
 ## 4. 基线验收命令
 
@@ -55,6 +56,7 @@ npm test
 uv run --offline python -m unittest discover -s tests
 uv run --offline python conformance/m1/terminal.py
 uv run --offline a2h validate examples/happy-path.jsonl
+uv run --offline a2h verify-v02 examples/v02/happy-path.jsonl --trust examples/v02/trust.json
 ```
 
 可选补充：
@@ -106,7 +108,7 @@ https://github.com/WangYuBo/a2h-protocol/issues/<ISSUE_NUMBER>
    cd a2h-protocol
    git switch -c <BRANCH>
    如果当前已在仓库中，先执行 git status，保留已有未提交改动，不要随意丢弃。
-2. 阅读 AGENTS.md、CLAUDE.md、README.md、docs/m1.md、docs/decisions/m1.md、docs/protocol.md、docs/roadmap.md，了解仓库结构、验收命令和修改约定。
+2. 阅读 AGENTS.md、CLAUDE.md、README.md、docs/m1.md、docs/decisions/m1.md、docs/protocol.md、docs/protocol-v0.2.md、docs/roadmap.md，了解仓库结构、验收命令和修改约定。
 3. 安装依赖并确认基线环境通过：
    npm ci
    npm run typecheck
@@ -115,6 +117,7 @@ https://github.com/WangYuBo/a2h-protocol/issues/<ISSUE_NUMBER>
    uv run --offline python -m unittest discover -s tests
    uv run --offline python conformance/m1/terminal.py
    uv run --offline a2h validate examples/happy-path.jsonl
+   uv run --offline a2h verify-v02 examples/v02/happy-path.jsonl --trust examples/v02/trust.json
 4. 执行 `gh issue view <ISSUE_NUMBER> --repo WangYuBo/a2h-protocol` 读取 issue 全文，列出验收标准与非目标。
 5. 按 issue 要求实现修改：
    - 文档用中文，代码与标识符用英文；
@@ -144,7 +147,7 @@ Steps:
    cd a2h-protocol
    git switch -c <BRANCH>
    If you are already in the repository, run git status first and preserve any uncommitted changes.
-2. Read AGENTS.md, CLAUDE.md, README.md, docs/m1.md, docs/decisions/m1.md, docs/protocol.md, and docs/roadmap.md to learn the structure, validation commands, and modification conventions.
+2. Read AGENTS.md, CLAUDE.md, README.md, docs/m1.md, docs/decisions/m1.md, docs/protocol.md, docs/protocol-v0.2.md, and docs/roadmap.md to learn the structure, validation commands, and modification conventions.
 3. Install dependencies and verify the baseline:
    npm ci
    npm run typecheck
@@ -153,6 +156,7 @@ Steps:
    uv run --offline python -m unittest discover -s tests
    uv run --offline python conformance/m1/terminal.py
    uv run --offline a2h validate examples/happy-path.jsonl
+   uv run --offline a2h verify-v02 examples/v02/happy-path.jsonl --trust examples/v02/trust.json
 4. Read the full issue with `gh issue view <ISSUE_NUMBER> --repo WangYuBo/a2h-protocol`, then list its acceptance criteria and non-goals.
 5. Implement the issue following the repository conventions:
    - Write documentation in Chinese; use English for code and identifiers;

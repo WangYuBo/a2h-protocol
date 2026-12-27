@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Iterable
@@ -183,7 +184,10 @@ def _fingerprint(message: dict[str, Any]) -> str:
 
 
 class _Replay:
-    def __init__(self) -> None:
+    def __init__(
+        self, message_validator: Callable[[Any], None] = validate_message
+    ) -> None:
+        self._message_validator = message_validator
         self.sessions: dict[str, Session] = {}
         self.message_by_id: dict[str, dict[str, Any]] = {}
         self.retry_ids: dict[str, str] = {}
@@ -192,7 +196,7 @@ class _Replay:
         self.duplicates = 0
 
     def feed(self, message: dict[str, Any]) -> None:
-        validate_message(message)
+        self._message_validator(message)
         sent_at = parse_time(
             message["sent_at"], "envelope.sent_at", path="$.sent_at"
         )
@@ -881,13 +885,17 @@ class _Replay:
         session.closed_by = frm.agent_id
 
 
-def validate_transcript(messages: Iterable[dict[str, Any]]) -> TranscriptResult:
+def validate_transcript(
+    messages: Iterable[dict[str, Any]],
+    *,
+    message_validator: Callable[[Any], None] = validate_message,
+) -> TranscriptResult:
     """Validate an ordered transcript and return its resulting session state.
 
     Messages must be supplied in causal order. Exact duplicate deliveries and
     retries carrying the same sender-scoped idempotency key are ignored.
     """
-    replay = _Replay()
+    replay = _Replay(message_validator)
     for message_index, message in enumerate(messages, 1):
         try:
             if not isinstance(message, dict):

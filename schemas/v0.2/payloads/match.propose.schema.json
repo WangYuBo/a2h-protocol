@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "match.propose payload",
+  "type": "object",
+  "required": [
+    "proposer_intent",
+    "counterparty_intent",
+    "basis",
+    "expires_at"
+  ],
+  "properties": {
+    "proposer_intent": {
+      "$ref": "#/$defs/intent_ref"
+    },
+    "counterparty_intent": {
+      "$ref": "#/$defs/intent_ref"
+    },
+    "basis": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+        "$ref": "#/$defs/basis_item"
+      }
+    },
+    "message": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "intent_ref": {
+      "type": "object",
+      "required": ["intent_id", "version", "kind"],
+      "properties": {
+        "intent_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "kind": {
+          "enum": ["job", "candidate"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "basis_item": {
+      "type": "object",
+      "required": ["dimension", "assessment"],
+      "properties": {
+        "dimension": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "assessment": {
+          "enum": ["strong", "partial", "uncertain"]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
