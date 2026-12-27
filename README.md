@@ -87,10 +87,15 @@ uv run --offline python -m unittest discover -s tests -v
 
 `a2h demo --jsonl` 会输出内置示例会话的 JSON Lines，`examples/happy-path.jsonl` 由它生成。`examples/minimal-path.jsonl` 展示不经过任何披露与介绍的最小路径（匹配 → 对话 → 关闭）。`a2h validate <file.jsonl> --json` 输出机器可读的会话摘要。退出码：`0` 通过，`1` 协议或消息格式错误，`2` 文件或使用错误。
 
+## 让 Agent 安装并处理 issue
+
+把 [`AGENTS.md`](AGENTS.md) 第 7、8 节的 prompt 模板交给 Claude Code、Codex 等 coding agent，替换 `<ISSUE_NUMBER>` 与 `<BRANCH>` 后，Agent 即可完成克隆、依赖安装、基线验收，并按指定 GitHub issue 的要求修改代码、补充测试与汇报结果。
+
 ## 仓库结构
 
 | 路径 | 内容 |
 |---|---|
+| [`AGENTS.md`](AGENTS.md) | 通用 Agent 入口：安装、必读文档、基线验收、修改约定与可复制 prompt 模板。 |
 | [`docs/protocol.md`](docs/protocol.md) | v0.1 规范正文：对象、消息、状态机、授权、安全要求。英文参考译本见 [`docs/protocol.en.md`](docs/protocol.en.md)。 |
 | [`docs/architecture.md`](docs/architecture.md) | 架构、部署形态（直连/中继/便携）与一次完整会话的时序。 |
 | [`docs/meta-review.md`](docs/meta-review.md) | 用「元反空」重审后的定位纠偏、漏洞修复与边界。 |

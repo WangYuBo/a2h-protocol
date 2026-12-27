@@ -1,6 +1,8 @@
 # a2h-protocol
 
-M1 双端交付见 docs/m1.md 和 docs/decisions/m1.md。两端 TypeScript engine 必须独立；单行 Schema 位于 src/a2h/m1/row.schema.json。用 npm ci、npm run typecheck、npm test、npm run demo 与下列 Python 回归命令验收。许可证待定。
+通用 Agent 快速开始与可复制 prompt 模板见 [AGENTS.md](AGENTS.md)。
+
+M1 双端交付见 docs/m1.md 和 docs/decisions/m1.md。两端 TypeScript engine 必须独立；单行 Schema 位于 src/a2h/m1/row.schema.json。用 npm ci、npm run typecheck、npm test、npm run demo 与下列 Python 回归命令验收。许可证：Apache-2.0（见 LICENSE）。
 
 A2H（Agent-to-Hiring）协议：规范、JSON Schema 与参考校验器。文档用中文，代码与标识符用英文。
 
@@ -33,4 +35,4 @@ uv run --offline python -m unittest discover -s tests -v
 - 改示例会话：改 `src/a2h/demo.py`，重新生成 `examples/happy-path.jsonl`；改 `minimal-path.jsonl` 需保持可由 `a2h validate` 回放。
 - 新增消息类型：加 payload schema、`constants.MESSAGE_TYPES`、校验器处理函数与文档；保持 `envelope.schema.json` 的 `type` 枚举同步。
 - 错误码是测试断言的一部分（`ProtocolError.code`），修改前先看 `tests/test_protocol.py`。
-- 不要在没有明确许可决策前添加 `LICENSE` 或推送到远程仓库。
+- 未经明确许可不要修改或更换 `LICENSE`，也不要推送到远程仓库。
