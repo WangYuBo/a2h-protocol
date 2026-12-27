@@ -18,7 +18,7 @@ npm run recruiter -- --help
 
 M1 使用独立的 `a2h/0.2-m1` 实验格式，覆盖双向薪资核对，不是完整 v0.2 发布。文件带签名、未加密，**仅限虚构数据**。以下内容介绍原有 v0.1。
 
-**状态：v0.1 实验性草案 · 承诺前（pre-commitment）协调协议。** v0.1 止于“相互介绍”，面试、评估、Offer 等高承诺动作留待 后续承诺层。当前仓库包含协议规范、JSON Schema、参考校验器、完整与最小示例会话；尚未定义传输绑定、身份签名与匹配算法，也未发布到任何远程仓库。用「元反空」重审后的结论与改动见 [`docs/meta-review.md`](docs/meta-review.md)。
+**状态：v0.1 实验性草案 · 承诺前（pre-commitment）协调协议。** v0.1 止于“相互介绍”，面试、评估、Offer 等高承诺动作留待 后续承诺层。当前仓库包含协议规范、JSON Schema、参考校验器、完整与最小示例会话；尚未定义传输绑定、身份签名与匹配算法。代码托管于 [GitHub](https://github.com/WangYuBo/a2h-protocol)。用「元反空」重审后的结论与改动见 [`docs/meta-review.md`](docs/meta-review.md)。
 
 ## 为什么需要这个协议
 
