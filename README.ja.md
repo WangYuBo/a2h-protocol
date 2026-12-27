@@ -114,6 +114,7 @@ Claude Code や Codex などのコーディング Agent に、[`AGENTS.ja.md`](A
 | [`docs/policy-and-approval.md`](docs/policy-and-approval.md) | 送信前の開示ポリシーチェッカーとローカル承認レシート参照モジュールの API と境界。 |
 | [`docs/transport-simulator.md`](docs/transport-simulator.md) | インメモリ/HTTP トランスポートバインディングシミュレータの API、意味論、境界（本番のトランスポートバインディングではありません）。 |
 | [`docs/research/2026-12-agent-protocols.md`](docs/research/2026-12-agent-protocols.md) | 2026-12 の Agent 間プロトコル調査：A2A/MCP/AP2/UCP などの選定と A2H への提言（ワークフロー生成物の原文を含む）。 |
+| [`docs/research/2026-12-recruiting-agent-ecosystem.md`](docs/research/2026-12-recruiting-agent-ecosystem.md) | 2026-12 の採用 Agent エコシステム調査：Kitso Handshake、OJCP、HR Open Standards、ATS MCP 連携。 |
 | [`schemas/`](schemas/) | JSON Schema 2020-12：v0.1 の `envelope`、`intent`、11 種の payload、および `v0.2/` 配下の署名行、トラストリスト、レシート、v0.2 payload。 |
 | [`src/a2h/`](src/a2h/) | 参照実装：Schema 検証、セッション再生バリデータ、CLI、サンプル生成、ポリシーチェッカー、承認レシート、トランスポートシミュレータ、v0.2 の署名/レシート検証（`v02.py`）。 |
 | [`examples/`](examples/) | 架空のインテントカード、v0.1 の複数シナリオ transcript、署名付きサンプル [`examples/v02/`](examples/v02/README.md)。 |
@@ -133,10 +134,11 @@ Claude Code や Codex などのコーディング Agent に、[`AGENTS.ja.md`](A
 - **完了（M1）**：双方直結によるオフラインの勤務条件確認。[M1 操作ガイド](docs/m1.md) を参照してください。
 - **完了（v0.1 エンジニアリング）**：JSON Schema テストベクターと決定論的ファズテスト。複数シナリオの完全なサンプル（マッチング拒否、開示拒否、撤回、期限切れ、複数セッション）。機械可読なエラーオブジェクト。トランスポートバインディングシミュレータ。送信前ポリシーチェッカーと承認レシート参照モジュール。英語版仕様（[`docs/protocol.en.md`](docs/protocol.en.md)）。
 - **完了（v0.2 草案）**：`a2h/0.2` の署名付き transcript と `prev` ハッシュチェーン、固定トラストリスト（`message`/`human`/`policy` キー分離）、検証可能な認可レシート（範囲/目的/主体ハッシュ/有効期限の束縛、レシートと nonce のリプレイ検出）、オフライン検証器と `a2h verify-v02`、署名付きサンプルとテスト。詳細は [`docs/protocol-v0.2.md`](docs/protocol-v0.2.md) を参照してください。
-- **実パイロット前に補う必要があるもの**：本番トランスポートバインディングと信頼できる `sent_at`、ドメイン/PKI によるアイデンティティとオンライン鍵ディレクトリ、発見層プロトコルとスパム対策、エンドツーエンド暗号化とメタデータ保護。面接、評価、Offer のコミットメント層は引き続き後回しです。
+- **次の段階（方向性決定済み）**：実際の ATS/履歴書データベースに接続できるランタイムを実装。最初のトランスポートバインディングは TypeScript を優先（Rust は任意の実装）。単一のエコシステムに固定せず、アダプタ層を通じて A2A/MCP/OJCP および ATS ベンダーの MCP/API に対応します。エコシステム調査は [`docs/research/2026-12-recruiting-agent-ecosystem.md`](docs/research/2026-12-recruiting-agent-ecosystem.md) を参照してください。
+- **実パイロット前に補う必要があるもの**：信頼できる `sent_at`、ドメイン/PKI によるアイデンティティとオンライン鍵ディレクトリ、発見層プロトコルとスパム対策、エンドツーエンド暗号化とメタデータ保護。面接、評価、Offer のコミットメント層は引き続き後回しです。
 - **今後の研究課題**：面接/評価/Offer のコミットメント層、削除と撤回の証明、多主体の委任チェーン、マッチングの公平性とメタデータ保護。
 
-次の事項はプロジェクトオーナーの決定待ちです：最初のトランスポートバインディングと実装言語、既存の Agent プロトコルエコシステムとの整合を優先するかどうか、対象となる配備法域とコンプライアンス基準、参照実装の開発境界。
+次の事項はプロジェクトオーナーの決定待ちです：対象となる配備法域とコンプライアンス基準、信頼できる時刻・リレー・エンドツーエンド暗号化の方式、ランタイムの最初の ATS/履歴書データベースとフィールドマッピングの優先順位。
 
 ## A2H を使うべきでない場面
 

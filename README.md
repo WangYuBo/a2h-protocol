@@ -114,6 +114,7 @@ uv run --offline python -m unittest discover -s tests -v
 | [`docs/policy-and-approval.md`](docs/policy-and-approval.md) | 发送前披露策略检查器与本地审批回执参考模块的 API 与边界。 |
 | [`docs/transport-simulator.md`](docs/transport-simulator.md) | 内存/HTTP 传输绑定模拟器的 API、语义与边界（不是生产传输绑定）。 |
 | [`docs/research/2026-12-agent-protocols.md`](docs/research/2026-12-agent-protocols.md) | 2026-12 Agent 间协议调研：A2A/MCP/AP2/UCP 等选型与对 A2H 的建议（含工作流原始产物）。 |
+| [`docs/research/2026-12-recruiting-agent-ecosystem.md`](docs/research/2026-12-recruiting-agent-ecosystem.md) | 2026-12 招聘 Agent 生态调研：Kitso Handshake、OJCP、HR Open Standards 与 ATS MCP 接入。 |
 | [`schemas/`](schemas/) | JSON Schema 2020-12：v0.1 的 `envelope`、`intent` 与 11 种 payload；`v0.2/` 下的签名行、信任清单、回执与 v0.2 payload。 |
 | [`src/a2h/`](src/a2h/) | 参考实现：Schema 校验、会话回放校验器、CLI、示例生成、策略检查器、审批回执、传输模拟器与 v0.2 签名/回执验证（`v02.py`）。 |
 | [`examples/`](examples/) | 虚构的意图卡、v0.1 多场景 transcript，以及签名示例 [`examples/v02/`](examples/v02/README.md)。 |
@@ -133,10 +134,11 @@ uv run --offline python -m unittest discover -s tests -v
 - **已完成（M1）**：双方直连的离线工作条件核对，见 [M1 操作指南](docs/m1.md)。
 - **已完成（v0.1 工程）**：JSON Schema 测试向量与确定性模糊测试；多场景完整示例（匹配拒绝、披露拒绝、撤回、过期、多会话）；机器可读错误对象；传输绑定模拟器；发送前策略检查器与审批回执参考模块；英文版规范（[`docs/protocol.en.md`](docs/protocol.en.md)）。
 - **已完成（v0.2 草案）**：`a2h/0.2` 签名 transcript 与 `prev` 哈希链、固定信任清单（`message`/`human`/`policy` 密钥分离）、可验证授权回执（范围/目的/主体哈希/时效绑定、回执与 nonce 重放检测）、离线验证器与 `a2h verify-v02`、签名示例与测试。详见 [`docs/protocol-v0.2.md`](docs/protocol-v0.2.md)。
-- **真实试点前仍需补齐**：生产传输绑定与可信 `sent_at`、域名/PKI 身份与在线密钥目录、发现层协议与反垃圾、端到端加密与元数据保护；面试、评估与 Offer 承诺层继续后移。
+- **下一阶段（已定方向）**：实现可接入真实 ATS/简历库的运行时；首个传输绑定优先 TypeScript（Rust 作为可选实现）；不锁定单一生态，通过适配层对接 A2A/MCP/OJCP 与 ATS 厂商 MCP/API。生态调研见 [`docs/research/2026-12-recruiting-agent-ecosystem.md`](docs/research/2026-12-recruiting-agent-ecosystem.md)。
+- **真实试点前仍需补齐**：可信 `sent_at`、域名/PKI 身份与在线密钥目录、发现层协议与反垃圾、端到端加密与元数据保护；面试、评估与 Offer 承诺层继续后移。
 - **后续研究议题**：面试/评估/Offer 承诺层、删除与撤回证明、多主体委托链、匹配公平性与元数据保护。
 
-以下事项尚待项目所有者拍板：首个传输绑定与实现语言、是否优先对齐现有 Agent 协议生态、目标部署法域与合规基线、参考实现的发展边界。
+以下事项仍待项目所有者拍板：目标部署法域与合规基线、可信时间/中继/端到端加密方案、运行时首批 ATS/简历库与字段映射优先级。
 
 ## 什么时候不该用 A2H
 

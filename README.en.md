@@ -114,6 +114,7 @@ Give the prompt templates in Sections 7 and 8 of [`AGENTS.en.md`](AGENTS.en.md) 
 | [`docs/policy-and-approval.md`](docs/policy-and-approval.md) | API and boundaries of the pre-send disclosure policy checker and the local approval receipt reference module. |
 | [`docs/transport-simulator.md`](docs/transport-simulator.md) | API, semantics, and boundaries of the in-memory/HTTP transport binding simulator (not a production transport binding). |
 | [`docs/research/2026-12-agent-protocols.md`](docs/research/2026-12-agent-protocols.md) | 2026-12 inter-Agent protocol research: selection among A2A/MCP/AP2/UCP and recommendations for A2H (including raw workflow artifacts). |
+| [`docs/research/2026-12-recruiting-agent-ecosystem.md`](docs/research/2026-12-recruiting-agent-ecosystem.md) | 2026-12 recruiting Agent ecosystem research: Kitso Handshake, OJCP, HR Open Standards, and ATS MCP integration. |
 | [`schemas/`](schemas/) | JSON Schema 2020-12: v0.1 `envelope`, `intent`, and 11 payloads; signed rows, trust lists, receipts, and v0.2 payloads under `v0.2/`. |
 | [`src/a2h/`](src/a2h/) | Reference implementation: schema validation, session replay validator, CLI, example generation, policy checker, approval receipts, transport simulator, and v0.2 signature/receipt verification (`v02.py`). |
 | [`examples/`](examples/) | Fictional intent cards, v0.1 multi-scenario transcripts, and signed examples [`examples/v02/`](examples/v02/README.md). |
@@ -133,10 +134,11 @@ See [`docs/roadmap.md`](docs/roadmap.md) for the complete roadmap and open quest
 - **Completed (M1)**: offline verification of working conditions between two directly connected parties; see the [M1 Operator Guide](docs/m1.md).
 - **Completed (v0.1 engineering)**: JSON Schema test vectors and deterministic fuzzing; complete multi-scenario examples (match decline, disclosure decline, revocation, expiration, multi-session); machine-readable error objects; a transport binding simulator; a pre-send policy checker and approval receipt reference module; the English specification ([`docs/protocol.en.md`](docs/protocol.en.md)).
 - **Completed (v0.2 draft)**: `a2h/0.2` signed transcripts and `prev` hash chain, a fixed trust list (`message`/`human`/`policy` key separation), verifiable authorization receipts (scope/purpose/subject hash/validity binding, receipt and nonce replay detection), an offline verifier and `a2h verify-v02`, and signed examples and tests. See [`docs/protocol-v0.2.md`](docs/protocol-v0.2.md).
-- **Still needed before a real pilot**: production transport bindings and trusted `sent_at`, domain/PKI identity and online key directories, a discovery-layer protocol and anti-spam, end-to-end encryption and metadata protection; the interview/assessment/offer commitment layer remains deferred.
+- **Next phase (direction set)**: implement a runtime that can connect to real ATS/resume databases; prioritize TypeScript for the first transport binding (Rust as an optional implementation); do not lock into a single ecosystem, and integrate with A2A/MCP/OJCP and ATS vendor MCP/APIs through an adapter layer. See [`docs/research/2026-12-recruiting-agent-ecosystem.md`](docs/research/2026-12-recruiting-agent-ecosystem.md) for the ecosystem research.
+- **Still needed before a real pilot**: trusted `sent_at`, domain/PKI identity and online key directories, a discovery-layer protocol and anti-spam, end-to-end encryption and metadata protection; the interview/assessment/offer commitment layer remains deferred.
 - **Future research topics**: the interview/assessment/offer commitment layer, proof of deletion and revocation, multi-principal delegation chains, matching fairness, and metadata protection.
 
-The following items await a decision by the project owner: the first transport binding and implementation language, whether to prioritize alignment with existing Agent protocol ecosystems, target deployment jurisdictions and compliance baselines, and the scope of the reference implementation.
+The following items await a decision by the project owner: target deployment jurisdictions and compliance baselines, an approach to trusted time/relay/end-to-end encryption, and the priority of the runtime's first ATS/resume databases and field mappings.
 
 ## When Not to Use A2H
 

@@ -1,6 +1,6 @@
 # 路线图与开放问题
 
-**当前决定**　首先验证双方无需平台即可判断工作条件的能力。[M1](m1.md) 使用两套 TypeScript 端点和独立 Python 验证器。v0.2 以可验证授权与受控披露为核心，面试、评估和 Offer 后移。`a2h/0.2` 草案已完成签名 transcript、固定信任清单、可验证授权回执与离线验证（见 [`protocol-v0.2.md`](protocol-v0.2.md)）；生产传输绑定、可信时间、域名身份/在线目录与发现层仍待完成。
+**当前决定**　首先验证双方无需平台即可判断工作条件的能力。[M1](m1.md) 使用两套 TypeScript 端点和独立 Python 验证器。v0.2 以可验证授权与受控披露为核心，面试、评估和 Offer 后移。`a2h/0.2` 草案已完成签名 transcript、固定信任清单、可验证授权回执与离线验证（见 [`protocol-v0.2.md`](protocol-v0.2.md)）；下一阶段继续发展为可接入真实 ATS/简历库的运行时，传输绑定实现允许 Rust 或 TypeScript（首个参考绑定优先 TypeScript），暂不锁定任何单一 Agent 生态，调研见 [`research/2026-12-recruiting-agent-ecosystem.md`](research/2026-12-recruiting-agent-ecosystem.md)。
 
 v0.1 已经固定会话语义与可执行校验器，并把自身限定为**承诺前（pre-commitment）协议**：止于相互介绍，不覆盖面试、评估、Offer 等承诺层动作。下面按“先让协议可用且可信”的顺序列出后续工作；优先级可以调整，但身份、可信时间与传输绑定应排在任何真实数据试点之前。用「元反空」重审的过程与已修问题见 [`meta-review.md`](meta-review.md)；Agent 协议选型调研（A2A/MCP/AP2/UCP 等）见 [`research/2026-12-agent-protocols.md`](research/2026-12-agent-protocols.md)。
 
@@ -86,11 +86,28 @@ v0.1 止于相互介绍；以下动作进入高承诺区，需要独立设计、
 - **v0.2 草案 (`a2h/0.2`)**：[`docs/protocol-v0.2.md`](protocol-v0.2.md)、[`schemas/v0.2/`](../schemas/v0.2/)、[`src/a2h/v02.py`](../src/a2h/v02.py)、[`examples/v02/`](../examples/v02/README.md)、[`tests/test_v02.py`](../tests/test_v02.py)；包含签名 transcript、信任清单、可验证授权回执与 `a2h verify-v02`。
 - 工程护栏：7 条硬约束写入 [`CLAUDE.md`](../CLAUDE.md) / [`AGENTS.md`](../AGENTS.md)，架构边界、公共 API 快照、模块大小与 Schema 一致性测试见 [`tests/test_architecture.py`](../tests/test_architecture.py)，一键验收 `sh scripts/check`，完整说明见 [`docs/engineering-principles.md`](engineering-principles.md)。
 
-## 5. 需要项目所有者拍板的问题
+## 5. 项目所有者决策与开放问题
 
-已定：仓库名 `a2h-protocol` / A2H，已发布到 [GitHub 公开仓库](https://github.com/WangYuBo/a2h-protocol)，采用 [Apache-2.0](../LICENSE) 许可。以下为仍待拍板的问题：
+### 已定
 
-1. 首个传输绑定与实现语言（当前参考实现为 Python）。
-2. 是否优先与某个现有 Agent 协议/招聘平台生态对齐。
-3. 目标部署法域与合规基线（影响保留期、审计字段与自动化决策要求）。
-4. 参考实现是保持“规范 + 校验器 + 模拟器”，还是继续发展到可接入真实 ATS/简历库的运行时。
+- **仓库与许可**：仓库名 `a2h-protocol` / A2H，已发布到 [GitHub 公开仓库](https://github.com/WangYuBo/a2h-protocol)，采用 [Apache-2.0](../LICENSE) 许可。
+- **首个传输绑定与实现语言**：允许 **Rust 或 TypeScript**。首个参考绑定建议先做 **TypeScript**（Node.js 24 已用于 M1 端点，具备内置 Ed25519、JSON 与 HTTP/Web 标准能力，可复用现有测试链）；Rust 作为后续高性能/硬化实现候选。两种实现必须共享同一套测试向量与协议语义。
+- **现有 Agent 协议/招聘平台生态对齐**：暂不锁定任何单一生态。调研见 [`research/2026-12-recruiting-agent-ecosystem.md`](research/2026-12-recruiting-agent-ecosystem.md)：没有占主导地位的招聘专用 Agent 协议；最接近的是 A2A 草案扩展 **Kitso Handshake** 与基于 MCP 的 **OJCP**；ATS 侧以厂商 MCP/API 为主（Greenhouse、Workday、Workable、Ashby 等）。策略：A2H 核心保持独立，通过适配层对接 A2A/MCP/OJCP 与 HR Open Standards，不把核心状态机改成其他协议状态机。
+- **参考实现发展方向**：继续发展为**可接入真实 ATS/简历库的运行时**，不再停留在“规范 + 校验器 + 模拟器”。核心协议与校验器保持版本独立；运行时通过本地 MCP/适配器桥接简历库、岗位库、ATS 与审批箱，复用现有策略检查器与审批回执模块。
+
+### 仍待拍板
+
+1. 目标部署法域与合规基线（影响保留期、审计字段与自动化决策要求）。
+2. 传输绑定中可信 `sent_at`、中继模型与端到端加密的具体方案（认证时间戳/投递回执/TSA 选择）。
+3. 运行时首批接入的 ATS/简历库供应商与字段映射优先级（是否以 HR Open Standards JSON 作为内部规范模型）。
+4. 是否/何时发布 A2A 独立扩展或 OJCP 适配器，以及是否与 Kitso Handshake 等外部草案做兼容性对照。
+
+## 6. 运行时接入阶段（方向已定）
+
+目标：让 A2H Agent 通过本地运行时接入真实 ATS/简历库，同时保持核心协议版本独立与“数据不出域”边界。
+
+1. **传输绑定参考实现**：TypeScript（Rust 可选）实现 HTTPS+JSON 绑定，复用 v0.2 签名行、信任清单与授权回执；先完成 loopback/离线交接与可信时间扩展点，再补投递确认、重试与时钟偏差处理。
+2. **本地数据与审批桥**：MCP 优先（stdio 本地同信任域，远程用 OAuth）；接入简历库、岗位知识库、审批箱与 ATS。ATS 优先使用厂商原生 MCP/OAuth（如 Greenhouse、Workday、Workable、Ashby），缺少原生支持时使用 API 适配器。
+3. **策略与审批运行时**：把 `policy.py` 策略检查、`approval.py` 审批回执、`v02.py` 签名/验证与审计日志串成发送前流程；模型输出不能直接生成 `human` 授权；写操作（移动阶段、发消息、提交申请）必须经过明确人工确认。
+4. **发现与互操作适配器（可选）**：A2H Intent → OJCP 岗位上下文/岗位 feed；A2A 独立扩展（自有域名、默认关闭、显式启用）；HR Open Standards JSON 字段映射。
+5. **试点验收**：使用 ATS 沙盒/测试租户做端到端试点；指标至少包括越权披露拦截率、信息泄漏率、人工回执可验证率与审计完整性。具体供应商、法域与合规基线待拍板。
