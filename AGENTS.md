@@ -1,5 +1,7 @@
 # A2H Agent Quickstart
 
+[中文](AGENTS.md) | [English](AGENTS.en.md) | [Français](AGENTS.fr.md) | [Deutsch](AGENTS.de.md) | [日本語](AGENTS.ja.md)
+
 本文件供 Claude Code、Codex 等 coding agent 作为仓库入口使用。目标：无需额外人工解释，即可安装本仓库、确认基线环境，并按指定 GitHub issue 完成修改与验证。
 
 - 仓库：`https://github.com/WangYuBo/a2h-protocol.git`

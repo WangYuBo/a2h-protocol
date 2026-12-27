@@ -1,5 +1,7 @@
 # A2H · Agent-to-Hiring Protocol
 
+[中文](README.md) | [English](README.en.md) | [Français](README.fr.md) | [Deutsch](README.de.md) | [日本語](README.ja.md)
+
 > 让企业和求职者直接、快速地找到适合彼此的工作关系。双方自己决定筛选条件和披露范围，保留可携带的数据与退出权。协议不依赖单一招聘平台，不要求购买曝光、解锁联系方式或支付撮合抽成。
 
 ## 先试一次双方直连
@@ -95,7 +97,7 @@ uv run --offline python -m unittest discover -s tests -v
 
 | 路径 | 内容 |
 |---|---|
-| [`AGENTS.md`](AGENTS.md) | 通用 Agent 入口：安装、必读文档、基线验收、修改约定与可复制 prompt 模板。 |
+| [`AGENTS.md`](AGENTS.md) | 通用 Agent 入口：安装、必读文档、基线验收、修改约定与可复制 prompt 模板。英文/法文/德文/日文版见文首语言切换。 |
 | [`docs/protocol.md`](docs/protocol.md) | v0.1 规范正文：对象、消息、状态机、授权、安全要求。英文参考译本见 [`docs/protocol.en.md`](docs/protocol.en.md)。 |
 | [`docs/architecture.md`](docs/architecture.md) | 架构、部署形态（直连/中继/便携）与一次完整会话的时序。 |
 | [`docs/meta-review.md`](docs/meta-review.md) | 用「元反空」重审后的定位纠偏、漏洞修复与边界。 |
