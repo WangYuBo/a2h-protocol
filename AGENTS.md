@@ -4,6 +4,18 @@
 
 本文件供 Claude Code、Codex 等 coding agent 作为仓库入口使用。目标：无需额外人工解释，即可安装本仓库、确认基线环境，并按指定 GitHub issue 完成修改与验证。
 
+## 工程硬约束（默认执行）
+
+1. **高内聚**：一个模块只承担一个变化原因；新文件 > 500 行或同时混有编码/校验/IO 时先拆分。
+2. **低耦合**：协议核心不得 import CLI/HTTP/存储/传输适配器；依赖只能单向、无环。
+3. **窄接口**：默认私有；公共导出只保留调用方必需的最小集合，`__all__` 由测试快照。
+4. **深实现**：复杂逻辑留在内部；对外只暴露语义单一、易测试的门面。
+5. **单一事实来源**：规范/Schema 驱动文档与代码；重复定义必须有自动一致性测试。
+6. **边界 fail-closed**：外部输入先校验；未知值、非法签名、过期/重放一律拒绝；资源设上限。
+7. **测试先行**：改行为先写失败测试，再实现，最后跑 `sh scripts/check` 全量验收；不回退 v0.1/M1/v0.2 兼容性。
+
+完整说明与当前债务表见 [`docs/engineering-principles.md`](docs/engineering-principles.md)。
+
 - 仓库：`https://github.com/WangYuBo/a2h-protocol.git`
 - 默认分支：`main`
 - 项目特定约定：同时阅读 [`CLAUDE.md`](CLAUDE.md)
@@ -58,6 +70,8 @@ uv run --offline python conformance/m1/terminal.py
 uv run --offline a2h validate examples/happy-path.jsonl
 uv run --offline a2h verify-v02 examples/v02/happy-path.jsonl --trust examples/v02/trust.json
 ```
+
+也可以直接运行 `sh scripts/check`：它会聚合 Python 测试、TypeScript 检查、M1 终端验收、示例校验与 Markdown 相对链接检查。
 
 可选补充：
 

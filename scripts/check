@@ -1,0 +1,33 @@
+#!/bin/sh
+# Aggregate acceptance checks for the A2H repository.
+set -eu
+
+cd "$(dirname "$0")/.."
+
+echo "== Python tests and architecture checks"
+uv run --offline python -m unittest discover -s tests
+
+echo "== TypeScript typecheck"
+npm run typecheck
+
+echo "== TypeScript tests"
+npm test
+
+echo "== M1 terminal acceptance"
+uv run --offline python conformance/m1/terminal.py
+
+echo "== v0.1 example validation"
+uv run --offline a2h validate examples/happy-path.jsonl
+
+echo "== v0.2 signed example verification"
+uv run --offline a2h verify-v02 examples/v02/happy-path.jsonl --trust examples/v02/trust.json
+
+echo "== Markdown local links"
+uv run --offline python scripts/check_links.py
+
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  echo "== Git whitespace check"
+  git diff --check
+fi
+
+echo "All checks passed."

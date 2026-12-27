@@ -4,6 +4,18 @@
 
 Ce document sert de point d'entrée au dépôt pour les agents de programmation tels que Claude Code et Codex. Objectif : permettre d'installer ce dépôt, de vérifier l'environnement de référence et d'effectuer les modifications et vérifications demandées dans une issue GitHub, sans explication humaine supplémentaire.
 
+## Contraintes d'ingénierie strictes (par défaut)
+
+1. **Haute cohésion** : un module n'a qu'une seule raison de changer ; si un nouveau fichier dépasse 500 lignes ou mélange encodage/validation/IO, le découper d'abord.
+2. **Faible couplage** : le cœur du protocole ne doit pas importer d'adaptateur CLI/HTTP/stockage/transport ; les dépendances doivent être unidirectionnelles et acycliques.
+3. **Interfaces étroites** : privé par défaut ; les exports publics ne conservent que le minimum nécessaire aux appelants, et `__all__` est figé par un snapshot de test.
+4. **Implémentation profonde** : la logique complexe reste interne ; n'exposer qu'une façade à sémantique unique et facile à tester.
+5. **Source unique de vérité** : la spécification/Schema pilote la documentation et le code ; toute définition dupliquée doit avoir un test de cohérence automatique.
+6. **Frontière fail-closed** : valider d'abord les entrées externes ; refuser systématiquement les valeurs inconnues, les signatures invalides, les éléments expirés/rejoués ; fixer des limites de ressources.
+7. **Tests d'abord** : pour modifier un comportement, écrire d'abord un test en échec, puis implémenter, et enfin exécuter `sh scripts/check` pour la validation complète ; ne pas régresser la compatibilité v0.1/M1/v0.2.
+
+Pour l'explication complète et le tableau de dette actuel, voir [`docs/engineering-principles.md`](docs/engineering-principles.md).
+
 - Dépôt : `https://github.com/WangYuBo/a2h-protocol.git`
 - Branche par défaut : `main`
 - Conventions propres au projet : lire également [`CLAUDE.md`](CLAUDE.md)
@@ -58,6 +70,8 @@ uv run --offline python conformance/m1/terminal.py
 uv run --offline a2h validate examples/happy-path.jsonl
 uv run --offline a2h verify-v02 examples/v02/happy-path.jsonl --trust examples/v02/trust.json
 ```
+
+Il est aussi possible d'exécuter directement `sh scripts/check` : il agrège les tests Python, les vérifications TypeScript, l'acceptation du terminal M1, la validation des exemples et la vérification des liens relatifs Markdown.
 
 Compléments facultatifs :
 

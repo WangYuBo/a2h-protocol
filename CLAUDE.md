@@ -2,6 +2,18 @@
 
 通用 Agent 快速开始与可复制 prompt 模板见 [AGENTS.md](AGENTS.md)。
 
+## 工程硬约束（默认执行）
+
+1. **高内聚**：一个模块只承担一个变化原因；新文件 > 500 行或同时混有编码/校验/IO 时先拆分（已有大模块见 [`docs/engineering-principles.md`](docs/engineering-principles.md) 债务表）。
+2. **低耦合**：协议核心不得 import CLI/HTTP/存储/传输适配器；依赖只能单向、无环。
+3. **窄接口**：默认私有；公共导出只保留调用方必需的最小集合，`__all__` 由测试快照。
+4. **深实现**：复杂逻辑留在内部；对外只暴露语义单一、易测试的门面。
+5. **单一事实来源**：规范/Schema 驱动文档与代码；重复定义必须有自动一致性测试。
+6. **边界 fail-closed**：外部输入先校验；未知值、非法签名、过期/重放一律拒绝；资源设上限。
+7. **测试先行**：改行为先写失败测试，再实现，最后跑全量验收（`scripts/check`）；不回退 v0.1/M1/v0.2 兼容性。
+
+详细解释、反例与检查映射见 [`docs/engineering-principles.md`](docs/engineering-principles.md)。
+
 M1 双端交付见 docs/m1.md 和 docs/decisions/m1.md。两端 TypeScript engine 必须独立；单行 Schema 位于 src/a2h/m1/row.schema.json。用 npm ci、npm run typecheck、npm test、npm run demo 与下列 Python 回归命令验收。许可证：Apache-2.0（见 LICENSE）。
 
 A2H（Agent-to-Hiring）协议：规范、JSON Schema 与参考校验器。文档用中文，代码与标识符用英文。

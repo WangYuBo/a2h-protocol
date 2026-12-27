@@ -84,6 +84,7 @@ v0.1 止于相互介绍；以下动作进入高承诺区，需要独立设计、
 - 审批回执与策略检查器参考模块：[`src/a2h/policy.py`](../src/a2h/policy.py)、[`src/a2h/approval.py`](../src/a2h/approval.py)，说明见 [`docs/policy-and-approval.md`](policy-and-approval.md)。
 - 英文版规范：[`docs/protocol.en.md`](protocol.en.md)，方便外部评审。
 - **v0.2 草案 (`a2h/0.2`)**：[`docs/protocol-v0.2.md`](protocol-v0.2.md)、[`schemas/v0.2/`](../schemas/v0.2/)、[`src/a2h/v02.py`](../src/a2h/v02.py)、[`examples/v02/`](../examples/v02/README.md)、[`tests/test_v02.py`](../tests/test_v02.py)；包含签名 transcript、信任清单、可验证授权回执与 `a2h verify-v02`。
+- 工程护栏：7 条硬约束写入 [`CLAUDE.md`](../CLAUDE.md) / [`AGENTS.md`](../AGENTS.md)，架构边界、公共 API 快照、模块大小与 Schema 一致性测试见 [`tests/test_architecture.py`](../tests/test_architecture.py)，一键验收 `sh scripts/check`，完整说明见 [`docs/engineering-principles.md`](engineering-principles.md)。
 
 ## 5. 需要项目所有者拍板的问题
 

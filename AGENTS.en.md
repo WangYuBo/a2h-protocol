@@ -4,6 +4,18 @@
 
 This file serves as the repository entry point for coding agents such as Claude Code and Codex. Goal: install this repository, confirm the baseline environment, and complete modifications and verification for a specified GitHub issue without additional human explanation.
 
+## Engineering Hard Constraints (Default)
+
+1. **High cohesion**: A module has only one reason to change; split first if a new file exceeds 500 lines or mixes encoding/validation/IO.
+2. **Low coupling**: The protocol core must not import CLI/HTTP/storage/transport adapters; dependencies must be unidirectional and acyclic.
+3. **Narrow interfaces**: Private by default; public exports retain only the minimal set required by callers, and `__all__` is snapshotted by tests.
+4. **Deep implementation**: Keep complex logic inside; expose only a single-purpose, easily testable facade to the outside.
+5. **Single source of truth**: Specification/Schema drives documentation and code; duplicate definitions must have automated consistency tests.
+6. **Fail-closed boundaries**: Validate external input first; always reject unknown values, invalid signatures, and expired/replayed input; set resource limits.
+7. **Test-first**: To change behavior, write a failing test first, then implement, and finally run `sh scripts/check` for full verification; do not regress v0.1/M1/v0.2 compatibility.
+
+For the full explanation and current debt table, see [`docs/engineering-principles.md`](docs/engineering-principles.md).
+
 - Repository: `https://github.com/WangYuBo/a2h-protocol.git`
 - Default branch: `main`
 - Project-specific conventions: also read [`CLAUDE.md`](CLAUDE.md)
@@ -58,6 +70,8 @@ uv run --offline python conformance/m1/terminal.py
 uv run --offline a2h validate examples/happy-path.jsonl
 uv run --offline a2h verify-v02 examples/v02/happy-path.jsonl --trust examples/v02/trust.json
 ```
+
+Alternatively, run `sh scripts/check` directly: it aggregates the Python tests, TypeScript checks, M1 terminal acceptance, example validation, and Markdown relative link checks.
 
 Optional additions:
 

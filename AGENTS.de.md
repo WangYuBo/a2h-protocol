@@ -4,6 +4,18 @@
 
 Diese Datei dient Coding-Agents wie Claude Code und Codex als Repository-Einstieg. Ziel: das Repository ohne zusätzliche manuelle Erklärung installieren, die Baseline-Umgebung bestätigen und Änderungen sowie Verifikation gemäß dem angegebenen GitHub-Issue abschließen.
 
+## Harte Engineering-Vorgaben (standardmäßig anzuwenden)
+
+1. **Hohe Kohäsion**: Ein Modul hat nur einen Änderungsgrund; neue Dateien mit über 500 Zeilen oder mit gemischter Kodierung/Validierung/IO zuerst aufteilen.
+2. **Geringe Kopplung**: Der Protokollkern darf keine CLI/HTTP/Speicher/Transport-Adapter importieren; Abhängigkeiten dürfen nur unidirektional und azyklisch sein.
+3. **Schmale Schnittstellen**: Standardmäßig privat; öffentliche Exporte nur in der minimalen, von Aufrufern benötigten Menge, und `__all__` wird per Test-Snapshot festgeschrieben.
+4. **Tiefe Implementierung**: Komplexe Logik bleibt intern; nach außen nur eine semantisch eindeutige, leicht testbare Fassade exponieren.
+5. **Single Source of Truth**: Spezifikation/Schema steuert Dokumentation und Code; doppelte Definitionen müssen automatische Konsistenztests haben.
+6. **Fail-closed an Grenzen**: Externe Eingaben zuerst validieren; unbekannte Werte, ungültige Signaturen sowie abgelaufene/wiedergespielte Eingaben stets ablehnen; Ressourcen begrenzen.
+7. **Test-first**: Für Verhaltensänderungen zuerst einen fehlschlagenden Test schreiben, dann implementieren und abschließend `sh scripts/check` für die vollständige Abnahme ausführen; keine Regression der Kompatibilität mit v0.1/M1/v0.2.
+
+Die vollständige Erläuterung und die aktuelle Schuldentabelle stehen in [`docs/engineering-principles.md`](docs/engineering-principles.md).
+
 - Repository: `https://github.com/WangYuBo/a2h-protocol.git`
 - Standardbranch: `main`
 - Projektspezifische Konventionen: Bitte zusätzlich [`CLAUDE.md`](CLAUDE.md) lesen
@@ -58,6 +70,8 @@ uv run --offline python conformance/m1/terminal.py
 uv run --offline a2h validate examples/happy-path.jsonl
 uv run --offline a2h verify-v02 examples/v02/happy-path.jsonl --trust examples/v02/trust.json
 ```
+
+Alternativ kann direkt `sh scripts/check` ausgeführt werden: Es bündelt die Python-Tests, die TypeScript-Prüfungen, die Abnahme des M1-Terminals, die Beispielvalidierung und die Prüfung relativer Markdown-Links.
 
 Optionale Ergänzungen:
 
